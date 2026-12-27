@@ -4,6 +4,7 @@
 import { useRef, useState, useEffect } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { CATEGORIES } from "../../models/Category";
+import { useFavoritesController } from "../../controllers/useFavoritesController";
 import useAppStore from "../../store/useAppStore";
 
 const API_URL =
@@ -32,12 +33,21 @@ const PRODUCT_STYLE_MAP = {
   "super anti-tache":         { color:"#E7398B", badge:"Rose"  },
 };
 
+const STYLE_RULES = [
+  { words:["tissu"], color:"#9E9E9E", badge:"Gris" },
+  { words:["degraissant","cuisine","cuissine"], color:"#f9a825", badge:"Jaune" },
+  { words:["calcair"], color:"#1a1a1a", badge:"Noir" },
+  { words:["vitre"], color:"#4fc3f7", badge:"Bleu" },
+  { words:["sanitaire"], color:"#8bc34a", badge:"Vert" },
+  { words:["anti tache"], color:"#E7398B", badge:"Rose" },
+  { words:["sols"], color:"#F97316", badge:"Orange" },
+];
+const normalize = (t) => (t ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[-_\s]+/g, " ").trim();
+
 const resolveStyle = (name, idx) => {
-  const key = name?.toLowerCase().trim() ?? "";
-  if (PRODUCT_STYLE_MAP[key]) return PRODUCT_STYLE_MAP[key];
-  for (const [k, v] of Object.entries(PRODUCT_STYLE_MAP)) {
-    if (key.includes(k) || k.includes(key)) return v;
-  }
+  const key = normalize(name);
+  const rule = STYLE_RULES.find((r) => r.words.some((w) => key.includes(w)));
+  if (rule) return rule;
   const FALLBACK_COLORS = ["#6366F1","#10B981","#F59E0B","#3B82F6","#8B5CF6","#F97316","#EC4899","#14B8A6"];
   const FALLBACK_BADGES = ["Violet","Vert","Orange","Bleu","Mauve","Orange","Rose","Cyan"];
   return { color: FALLBACK_COLORS[idx % FALLBACK_COLORS.length], badge: FALLBACK_BADGES[idx % FALLBACK_BADGES.length] };
@@ -299,7 +309,7 @@ const HeroSection = ({ navigate }) => {
         position: "absolute", inset: 0, width: "100%", height: "100%",
         objectFit: "cover", objectPosition: "center center", zIndex: 0,
       }}>
-        <source src="/app.mp4" type="video/mp4" />
+        <source src="/videoClean.mp4" type="video/mp4" />
       </video>
       <div style={{
         position: "absolute", inset: 0,
@@ -335,11 +345,37 @@ const HeroSection = ({ navigate }) => {
 // Desktop : un seul bandeau défilant avec toutes les cartes.
 // Mobile   : deux bandeaux parallèles défilant en sens opposés, cartes compactes
 //            (~2 visibles par ligne × 2 lignes = ~4 articles visibles à l'écran).
+const AutoScrollBar = ({ children }) => {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    let frame, last = 0, pos = 0, pauseUntil = 0;
+    const pause = () => { pauseUntil = performance.now() + 2500; };
+    const events = ["touchstart", "touchmove", "touchend", "pointerdown", "wheel"];
+    events.forEach((e) => el.addEventListener(e, pause, { passive: true }));
+    const tick = (t) => {
+      const dt = last ? Math.min(t - last, 50) : 0;
+      last = t;
+      const loop = (el.scrollWidth + 10) / 2;
+      if (t > pauseUntil && el.scrollWidth > el.clientWidth) {
+        pos = (pos + dt * 0.04) % loop;
+        el.scrollLeft = pos;
+      } else {
+        pos = el.scrollLeft;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      events.forEach((e) => el.removeEventListener(e, pause));
+    };
+  }, []);
+  return <div ref={ref} style={{ display:"flex", gap:10, overflowX:"auto", scrollbarWidth:"none" }}>{children}</div>;
+};
+
 const ProductsPreviewSection = ({ navigate }) => {
-  const favorites = useAppStore((s) => s.favorites || []);
-  const toggleFavorite = useAppStore((s) => s.toggleFavorite);
-  const isFavorite = (id) => favorites.includes(id);
-  const handleToggle = (product) => toggleFavorite(product.id);
+  const { isFavorite, handleToggle } = useFavoritesController();
   const isMobile = useIsMobile(640);
 
   const [dbProducts, setDbProducts] = useState([]);
@@ -354,8 +390,7 @@ const ProductsPreviewSection = ({ navigate }) => {
           // Filtrer les entrées de test (name vide, "pd", ou image base64)
           const clean = list.filter(p =>
             p.name &&
-            p.name.trim().toLowerCase() !== "pd" &&
-            !(p.image?.startsWith("data:"))
+            p.name.trim().toLowerCase() !== "pd"
           );
           setDbProducts(clean.map((p, i) => mapDbProduct(p, i)));
         }
@@ -364,7 +399,7 @@ const ProductsPreviewSection = ({ navigate }) => {
       .catch(() => setLoadingDB(false));
   }, []);
 
-  const products = dbProducts.length > 0 ? dbProducts : STATIC_PRODUCTS;
+  const products = dbProducts;
 
   // ── Desktop : un seul bandeau, tous les produits ──
   const marqueeProducts = products.length > 0 ? [...products, ...products] : [];
@@ -412,60 +447,18 @@ const ProductsPreviewSection = ({ navigate }) => {
         </div>
 
         {isMobile ? (
-          // ══════════════════════════════════════════════════
-          // ── MOBILE : deux bandeaux parallèles, sens opposés ──
-          // ══════════════════════════════════════════════════
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {/* Ligne 1 — défile vers la gauche */}
-            <div className="marquee-viewport" style={{ position: "relative", overflow: "hidden" }}>
-              <div style={{ position:"absolute", top:0, bottom:0, left:0, width:24, background:`linear-gradient(to right, ${C.wait}, transparent)`, zIndex:3, pointerEvents:"none" }} />
-              <div style={{ position:"absolute", top:0, bottom:0, right:0, width:24, background:`linear-gradient(to left, ${C.wait}, transparent)`, zIndex:3, pointerEvents:"none" }} />
-              <div
-                className="marquee-track"
-                style={{
-                  display: "flex", gap: 10, width: "max-content",
-                  animation: `products-marquee ${durationRowA}s linear infinite`,
-                  paddingBottom: 6, paddingTop: 6,
-                }}
-              >
-                {marqueeRowA.map((p, i) => (
-                  <ProductShowcaseCard
-                    key={`a-${p.id}-${i}`}
-                    product={p}
-                    compact
-                    onSelect={(product) => navigate("detail", product.id)}
-                    isFavorite={isFavorite(p.id)}
-                    onToggleFavorite={handleToggle}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {/* Ligne 2 — défile vers la droite (sens opposé) */}
-            <div className="marquee-viewport" style={{ position: "relative", overflow: "hidden" }}>
-              <div style={{ position:"absolute", top:0, bottom:0, left:0, width:24, background:`linear-gradient(to right, ${C.wait}, transparent)`, zIndex:3, pointerEvents:"none" }} />
-              <div style={{ position:"absolute", top:0, bottom:0, right:0, width:24, background:`linear-gradient(to left, ${C.wait}, transparent)`, zIndex:3, pointerEvents:"none" }} />
-              <div
-                className="marquee-track"
-                style={{
-                  display: "flex", gap: 10, width: "max-content",
-                  animation: `products-marquee-reverse ${durationRowB}s linear infinite`,
-                  paddingBottom: 6, paddingTop: 6,
-                }}
-              >
-                {marqueeRowB.map((p, i) => (
-                  <ProductShowcaseCard
-                    key={`b-${p.id}-${i}`}
-                    product={p}
-                    compact
-                    onSelect={(product) => navigate("detail", product.id)}
-                    isFavorite={isFavorite(p.id)}
-                    onToggleFavorite={handleToggle}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
+          <AutoScrollBar>
+            {[...products, ...products].map((p, i) => (
+              <button key={`${p.id}-${i}`} type="button" onClick={() => { navigate("detail", p.id); window.scrollTo(0, 0); }}
+                style={{ flex:"0 0 82px", background:"none", border:"none", padding:0, cursor:"pointer", textAlign:"center" }}>
+                <span style={{ display:"block", width:82, height:82, borderRadius:16, background:`${p.color}18`, border:`1.5px solid ${p.color}55`, overflow:"hidden" }}>
+                  <img src={p.img} alt="" style={{ width:"100%", height:"100%", objectFit:"contain", padding:6, boxSizing:"border-box" }} onError={e => { e.target.src = "/product-vitres.png"; }} />
+                </span>
+                <span style={{ display:"block", marginTop:6, fontSize:10.5, fontWeight:700, lineHeight:1.25, color:C.navy }}>{p.name}</span>
+                <span style={{ display:"block", fontSize:10, fontWeight:600, color:C.magenta }}>{p.stock === 0 ? "Rupture" : `${p.price.toFixed(2)} DT`}</span>
+              </button>
+            ))}
+          </AutoScrollBar>
         ) : (
           // ══════════════════════════════════════════════════
           // ── DESKTOP : un seul bandeau, toutes les cartes ──
@@ -487,7 +480,7 @@ const ProductsPreviewSection = ({ navigate }) => {
                 <ProductShowcaseCard
                   key={`${p.id}-${i}`}
                   product={p}
-                  onSelect={(product) => navigate("detail", product.id)}
+                  onSelect={(product) => { navigate("detail", product.id); window.scrollTo(0, 0); }}
                   isFavorite={isFavorite(p.id)}
                   onToggleFavorite={handleToggle}
                 />

@@ -127,3 +127,9 @@
     @apply font-sans;
     }
 }
+/* Admin : options des listes déroulantes lisibles */
+select option,
+select optgroup {
+  color: #111827 !important;
+  background-color: #ffffff !important;
+}

@@ -33,7 +33,7 @@ const CartDrawer = () => {
   const navigate = useAppStore((s) => s.navigate);
 
   const safeSubtotal = cartItems.reduce((s, { qty }) => s + FIXED_PRICE_TND * qty, 0);
-  const safeShipping = safeSubtotal >= 35 ? 0 : 4.99;
+  const safeShipping = safeSubtotal >= 35 ? 0 : 7;
   const safeTotal    = safeSubtotal + safeShipping;
   const progress     = Math.min((safeSubtotal / 35) * 100, 100);
 

@@ -13,6 +13,7 @@ const MGNT  = "#E7398B";
 const ROSE  = "#F472B6";
 const OK    = "#10B981";
 const FIXED_PRICE_TND = 13.5;
+const SHIPPING_TND = 7; // frais de livraison (DT)
 const HEADER_COLOR = "#2a326e";
 
 const API_URL =
@@ -372,6 +373,7 @@ export default function CheckoutPage() {
   };
 
   const subtotal = cartItems.reduce((s,{product,qty}) => s + (Number(product.price) || FIXED_PRICE_TND) * qty, 0);
+  const grandTotal = subtotal + SHIPPING_TND;
   const upd = k => e => setForm(f => ({...f,[k]:e.target.value}));
 
   // ── Produit sélectionné à afficher dans le formulaire ───
@@ -834,6 +836,22 @@ export default function CheckoutPage() {
                       <span style={{fontSize:11,color:INK,fontFamily:FONT_FAMILY,fontWeight:500}}>
                         Livraison estimée sous 24–48h
                       </span>
+                    </div>
+
+                    <div style={{
+                      padding:"12px 14px", background:"rgba(255,255,255,.10)",
+                      borderRadius:12, border:"1px solid rgba(255,255,255,.22)",
+                      fontFamily:FONT_FAMILY, color:INK, fontSize:13,
+                    }}>
+                      <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
+                        <span>Sous-total</span><span>{subtotal.toFixed(2)} TND</span>
+                      </div>
+                      <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
+                        <span>Livraison</span><span>{SHIPPING_TND.toFixed(2)} TND</span>
+                      </div>
+                      <div style={{display:"flex",justifyContent:"space-between",fontWeight:800,borderTop:"1px solid rgba(42,50,110,0.12)",paddingTop:6}}>
+                        <span>Total à payer</span><span>{grandTotal.toFixed(2)} TND</span>
+                      </div>
                     </div>
 
                     {error && <p style={{color:"#dc2626",fontSize:12,fontFamily:FONT_FAMILY,margin:0}}>{error}</p>}

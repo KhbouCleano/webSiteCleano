@@ -427,7 +427,7 @@ export default function ProduitsPage() {
         <FormField label="Catégorie">
           <FormSelect value={form.category_id} onChange={f("category_id")}>
             <option value="">Choisir une catégorie</option>
-            {categories.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+            {categories.map(c => <option key={c.id} value={c.id}>{c.label || c.name}</option>)}
           </FormSelect>
         </FormField>
         <FormField label="Image du produit">

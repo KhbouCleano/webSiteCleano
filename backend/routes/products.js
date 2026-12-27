@@ -88,24 +88,46 @@ router.post('/', async (req, res) => {
       ? `{${badgesArray.map(b => `"${b}"`).join(',')}}`
       : '{}';
 
-    const [result] = await sequelize.query(
-      `INSERT INTO products (name, description, price, category_id, stock, image, badges, created_at)
-       VALUES (:name, :description, :price, :category_id, :stock, :image, :badges, NOW())
-       RETURNING *`,
-      {
-        replacements: {
-          name:        name.trim(),
-          description: description || '',
-          price:       parseFloat(price) || 0,
-          category_id: parseInt(category_id) || null,
-          stock:       parseInt(stock) || 0,
-          image:       image || '',
-          badges:      badgesPg,
-        },
-        type: QueryTypes.INSERT,
+    const stockInit = parseInt(stock) || 0;
+    const t = await sequelize.transaction();
+    let product;
+    try {
+      const [result] = await sequelize.query(
+        `INSERT INTO products (name, description, price, category_id, stock, image, badges, created_at)
+         VALUES (:name, :description, :price, :category_id, :stock, :image, :badges, NOW())
+         RETURNING *`,
+        {
+          replacements: {
+            name:        name.trim(),
+            description: description || '',
+            price:       parseFloat(price) || 0,
+            category_id: parseInt(category_id) || null,
+            stock:       stockInit,
+            image:       image || '',
+            badges:      badgesPg,
+          },
+          type: QueryTypes.INSERT,
+          transaction: t,
+        }
+      );
+      product = Array.isArray(result) ? result[0] : result;
+
+      if (stockInit > 0) {
+        await sequelize.query(
+          `INSERT INTO stock_movements (product_id, type, quantity, stock_before, stock_after, note, created_at)
+           VALUES (:pid, 'entree', :qty, 0, :qty, :note, NOW())`,
+          {
+            replacements: { pid: product.id, qty: stockInit, note: 'Stock initial (création du produit)' },
+            type: QueryTypes.INSERT,
+            transaction: t,
+          }
+        );
       }
-    );
-    const product = Array.isArray(result) ? result[0] : result;
+      await t.commit();
+    } catch (e) {
+      await t.rollback();
+      throw e;
+    }
     res.status(201).json(product);
   } catch (err) {
     console.error('POST /api/products:', err.message);
@@ -187,6 +209,10 @@ router.delete('/:id', async (req, res) => {
     );
     res.json({ success: true });
   } catch (err) {
+    console.error('DELETE /api/products/:id:', err.message);
+    if (err.original?.code === '23503') {
+      return res.status(409).json({ error: 'Ce produit est lié à des commandes : désactivez-le au lieu de le supprimer.' });
+    }
     res.status(500).json({ error: err.message });
   }
 });
