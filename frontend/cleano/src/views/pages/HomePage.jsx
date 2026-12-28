@@ -770,4 +770,5 @@ const SectionTitle = ({ title, sub }) => (
   </div>
 );
 
+injectMobileCSS();
 export default HomePage;
