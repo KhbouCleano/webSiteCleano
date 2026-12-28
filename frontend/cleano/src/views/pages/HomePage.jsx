@@ -709,7 +709,7 @@ const HomePage = () => {
 
   return (
     <div>
-      <HeroSection navigate={navigate} />
+      <div style={{ paddingTop: 84 }} />
 
       {/* ── Produits (juste après la bannière, avant les catégories) ── */}
       <ProductsPreviewSection navigate={navigate} />
