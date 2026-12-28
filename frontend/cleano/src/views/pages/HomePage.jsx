@@ -709,7 +709,7 @@ const HomePage = () => {
 
   return (
     <div>
-      <div style={{ paddingTop: 84 }} />
+      <HeroSection navigate={navigate} />
 
       {/* ── Produits (juste après la bannière, avant les catégories) ── */}
       <ProductsPreviewSection navigate={navigate} />
@@ -770,5 +770,4 @@ const SectionTitle = ({ title, sub }) => (
   </div>
 );
 
-injectMobileCSS();
 export default HomePage;
