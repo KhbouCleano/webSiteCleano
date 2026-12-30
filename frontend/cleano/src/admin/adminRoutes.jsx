@@ -19,6 +19,7 @@ import ClientsPage           from "../../admin/pages/ClientsPage";
 import CommandesPage         from "../../admin/pages/CommandesPage";
 import ColisPage             from "../../admin/pages/ColisPage";
 import HistoriquePage        from "../../admin/pages/HistoriquePage";
+import AdminCategories       from "./admin/pages/AdminCategories";
 
 export const adminRoutes = {
   path: "/admin",

@@ -1,9 +1,12 @@
 // src/views/components/shared/Header.jsx
+
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
+
 import { useCartController } from "../../../controllers/useCartController";
-import { useAuthController }  from "../../../controllers/useAuthController";
+import { useAuthController } from "../../../controllers/useAuthController";
 import useAppStore from "../../../store/useAppStore";
+import { isShop } from "../../../lib/shop";
 
 const C = {
   navy:     "#272F67",
@@ -208,8 +211,11 @@ const SideDrawer = ({ open, onClose, navigate, user, handleLogout, openAuthModal
 
             {/* Nav */}
             <nav style={{ padding: "12px 10px", flex: 1, overflowY: "auto" }}>
-              {LINKS.map((l, i) => {
-                const active = page === l.target;
+         {LINKS
+           .filter((l) => l.target !== "track" || isShop || page === "track")
+           .map((l, i) => {
+             const active = page === l.target;
+
                 return (
                   <motion.button key={l.target} onClick={() => { navigate(l.target); onClose(); }}
                     initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}
@@ -356,7 +362,8 @@ const UserMenuDropdown = ({ open, user, navigate, handleLogout, onClose }) => (
 // ── Header principal ──────────────────────────────────────────
 const Header = () => {
   const navigate = useAppStore((s) => s.navigate);
-  const favCount = useAppStore((s) => s.favorites.length);
+  const page = useAppStore((s) => s.page);
+   const favCount = useAppStore((s) => s.favorites.length);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const isMobile = useIsMobile();
@@ -421,8 +428,16 @@ const Header = () => {
                 <>
                   <div style={{ width: 1, height: 22, background: C.lavender, flexShrink: 0 }} />
                   <nav style={{ display: "flex", gap: 0 }}>
-                    {LINKS.map((l) => <NavPill key={l.target} label={l.label} target={l.target} onNavigate={navigate} />)}
-                  </nav>
+{LINKS
+  .filter((l) => l.target !== "track" || isShop || page === "track")
+  .map((l) => (
+    <NavPill
+      key={l.target}
+      label={l.label}
+      target={l.target}
+      onNavigate={navigate}
+    />
+  ))}                 </nav>
                   <div style={{ width: 1, height: 22, background: C.lavender, flexShrink: 0 }} />
 
                   <div style={{ display: "flex", alignItems: "center", gap: 4 }}>

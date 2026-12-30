@@ -9,7 +9,7 @@ import ToastContainer from "./views/components/shared/Toast";
 import useAppStore    from "./store/useAppStore";
 
 const ADMIN_PAGES = [
-  "admin", "admin-produits", "admin-stock", "admin-stock-historique",
+  "admin", "admin-produits", "admin-categories", "admin-stock", "admin-stock-historique",
   "admin-gouvernorats", "admin-points-vente",
   "admin-clients", "admin-commandes", "admin-colis", "admin-historique",
 ];

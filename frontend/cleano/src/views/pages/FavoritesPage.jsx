@@ -3,10 +3,9 @@
 // ============================================================
 import { motion, AnimatePresence } from "framer-motion";
 import { useFavoritesController } from "../../controllers/useFavoritesController";
-import { useProductsController } from "../../controllers/useProductsController";
 import useAppStore from "../../store/useAppStore";
+import { isShop } from "../../lib/shop";
 
-// Importer la même liste de produits et le même style que ProductsPage
 const C = {
   navy:     "#272F67",
   magenta:  "#E7398B",
@@ -15,70 +14,6 @@ const C = {
   lavender: "#DDDEE8",
   offwhite: "#FAFAFD",
 };
-
-// ── MÊME LISTE DE PRODUITS QUE ProductsPage ─────────────────────
-const PRODUCTS = [
-  {
-    id: 1,
-    name: "Anti-Calcaire",
-    subtitle: "Décapant surpuissant",
-    desc: "مزيل للجير",
-    img: "/image00001.png",
-    color: "#1a1a1a",
-    badge: "Noir",
-    price: 13.5,
-  },
-  {
-    id: 2,
-    name: "Nettoyant Vitres",
-    subtitle: "Anti Trace – Séchage rapide",
-    desc: "منظف الزجاج",
-    img: "/image00002.png",
-    color: "#4fc3f7",
-    badge: "Bleu",
-    price: 13.5,
-  },
-  {
-    id: 3,
-    name: "Super Dégraissant Cuisine",
-    subtitle: "Four · Friteuse · Hotte",
-    desc: "مزيل الدهون القوي للمطبخ",
-    img: "/image00003.png",
-    color: "#f9a825",
-    badge: "Jaune",
-    price: 13.5,
-  },
-  {
-    id: 4,
-    name: "Spécial Tissu",
-    subtitle: "Dégraissant Ultra-Actif",
-    desc: "خاص بالأقمشة",
-    img: "/image00004.png",
-    color: "#bdbdbd",
-    badge: "Blanc",
-    price: 13.5,
-  },
-  {
-    id: 5,
-    name: "Multi-Usage Sanitaire",
-    subtitle: "Nettoyant · Désinfectant · Parfumé",
-    desc: "متعدد الاستخدامات للحمام",
-    img: "/image00005.png",
-    color: "#8bc34a",
-    badge: "Vert",
-    price: 13.5,
-  },
-  {
-    id: 6,
-    name: "Super Anti-Tache",
-    subtitle: "Nettoyant Toutes Surfaces",
-    desc: "مضاد للبقع فائق الفعالية",
-    img: "/product-vitres.png",
-    color: "#E7398B",
-    badge: "Rose",
-    price: 13.5,
-  },
-];
 
 // ── MÊME ProductCard que ProductsPage ─────────────────────────────
 const ProductCard = ({ product, onSelect, isFavorite, onToggleFavorite }) => (
@@ -217,15 +152,18 @@ const ProductCard = ({ product, onSelect, isFavorite, onToggleFavorite }) => (
         {product.desc}
       </p>
 
-      <p style={{
-        fontSize: 20,
-        fontWeight: 700,
-        color: C.magenta,
-        margin: "0 0 12px 0",
-        fontFamily: "'Poppins', sans-serif",
-      }}>
-        {product.price}     TND
-      </p>
+      {/* Prix : affiché uniquement dans la boutique (/ecommerce) */}
+      {isShop && (
+        <p style={{
+          fontSize: 20,
+          fontWeight: 700,
+          color: C.magenta,
+          margin: "0 0 12px 0",
+          fontFamily: "'Poppins', sans-serif",
+        }}>
+          {product.price}     TND
+        </p>
+      )}
 
       <motion.button
         whileHover={{ scale: 1.04, filter: "brightness(1.08)" }}
@@ -254,9 +192,12 @@ const ProductCard = ({ product, onSelect, isFavorite, onToggleFavorite }) => (
 const FavoritesPage = () => {
   const { favoriteProducts, isFavorite, handleToggle } = useFavoritesController();
   const navigate = useAppStore((s) => s.navigate);
+  const addToCart = useAppStore((s) => s.addToCart);
+  const addToast = useAppStore((s) => s.addToast);
 
-  const handleSelectProduct = (product) => {
-    navigate("detail", product.id);
+  const handleAddToCart = (product) => {
+    addToCart(product, 1);
+    addToast(`${product.name} ajouté au panier`, "success");
   };
 
   return (
@@ -397,7 +338,7 @@ const FavoritesPage = () => {
                   >
                     <ProductCard
                       product={p}
-                      onSelect={handleSelectProduct}
+                      onSelect={handleAddToCart}
                       isFavorite={isFavorite(p.id)}
                       onToggleFavorite={handleToggle}
                     />

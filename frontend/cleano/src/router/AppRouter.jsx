@@ -18,6 +18,7 @@ import ProfilePage   from "../views/pages/ProfilePage";
 import AdminLayout    from "../admin/components/AdminLayout";
 import AdminDashboard from "../admin/pages/AdminDashboard";
 import ProduitsPage   from "../admin/pages/ProduitsPage";
+import AdminCategories from "../admin/pages/AdminCategories";
 import StockPage      from "../admin/pages/StockPage";
 import ClientsPage    from "../admin/pages/ClientsPage";
 import CommandesPage  from "../admin/pages/CommandesPage";
@@ -25,27 +26,28 @@ import ColisPage      from "../admin/pages/ColisPage";
 import HistoriquePage from "../admin/pages/HistoriquePage";
 import AdminLoginPage from "../admin/pages/AdminLoginPage";
 import StockHistoriquePage from "../admin/pages/StockHistoriquePage";
-import AdminGouvernorats   from "../admin/pages/AdminGouvernorats";   // ← ajouté
-import AdminPointsVente    from "../admin/pages/AdminPointsVente";    // ← ajouté
+import AdminGouvernorats   from "../admin/pages/AdminGouvernorats";
+import AdminPointsVente    from "../admin/pages/AdminPointsVente";
 
 
 const ADMIN_PAGES = [
-  "admin", "admin-produits", "admin-stock", "admin-stock-historique",
-  "admin-gouvernorats", "admin-points-vente",                        // ← ajouté
+  "admin", "admin-produits", "admin-categories", "admin-stock", "admin-stock-historique",
+  "admin-gouvernorats", "admin-points-vente",
   "admin-clients", "admin-commandes", "admin-colis", "admin-historique",
 ];
 
 const AdminContent = ({ page }) => {
   switch (page) {
     case "admin-produits":         return <ProduitsPage />;
+    case "admin-categories":       return <AdminCategories />;
     case "admin-stock":            return <StockPage />;
     case "admin-clients":          return <ClientsPage />;
     case "admin-commandes":        return <CommandesPage />;
     case "admin-colis":            return <ColisPage />;
     case "admin-historique":       return <HistoriquePage />;
     case "admin-stock-historique": return <StockHistoriquePage />;
-    case "admin-gouvernorats":     return <AdminGouvernorats />;   // ← ajouté
-    case "admin-points-vente":     return <AdminPointsVente />;    // ← ajouté
+    case "admin-gouvernorats":     return <AdminGouvernorats />;
+    case "admin-points-vente":     return <AdminPointsVente />;
     default:                       return <AdminDashboard />;
   }
 };

@@ -1,7 +1,5 @@
-// ============================================================
-// src/views/pages/CheckoutPage.jsx
-// ============================================================
-import { useState, useEffect } from "react";
+ // src/views/pages/CheckoutPage.jsx
+ import { useState, useEffect } from "react";
 import { useCartController } from "../../controllers/useCartController";
 import useAppStore from "../../store/useAppStore";
 
@@ -12,7 +10,8 @@ const INK60 = "rgba(42,50,110,0.60)";
 const MGNT  = "#E7398B";
 const ROSE  = "#F472B6";
 const OK    = "#10B981";
-const FIXED_PRICE_TND = 13.5;
+const FIXED_PRICE_TND = 15;
+const DELIVERY_FEE_TND = 7; // frais de livraison, une seule fois par commande
 const HEADER_COLOR = "#2a326e";
 
 const API_URL =
@@ -183,7 +182,7 @@ const injectCSS = () => {
 };
 
 // ── Aperçu produit complet : image + description, même style que le formulaire ──
-const ProductPreview = ({ item, onIncrease, onDecrease }) => {
+const ProductPreview = ({ item, subtotal, onIncrease, onDecrease }) => {
   const { product, qty } = item;
   const [fullDescription, setFullDescription] = useState(product.description || "");
   const [arabicDesc, setArabicDesc] = useState(product.desc || "");
@@ -333,6 +332,22 @@ const ProductPreview = ({ item, onIncrease, onDecrease }) => {
           >+</button>
         </div>
       </div>
+
+      {/* Récapitulatif de la commande (tout le panier) */}
+      <div style={{ display:"flex", flexDirection:"column", gap:6, fontFamily:FONT_FAMILY, fontSize:13, color:INK }}>
+        <div style={{ display:"flex", justifyContent:"space-between" }}>
+          <span>Sous-total</span>
+          <span>{subtotal.toFixed(2)} TND</span>
+        </div>
+        <div style={{ display:"flex", justifyContent:"space-between" }}>
+          <span>Livraison</span>
+          <span>{DELIVERY_FEE_TND.toFixed(2)} TND</span>
+        </div>
+        <div style={{ display:"flex", justifyContent:"space-between", fontSize:16, fontWeight:900, color:MGNT }}>
+          <span>Total à payer</span>
+          <span>{(subtotal + DELIVERY_FEE_TND).toFixed(2)} TND</span>
+        </div>
+      </div>
     </div>
   );
 }
@@ -372,6 +387,7 @@ export default function CheckoutPage() {
   };
 
   const subtotal = cartItems.reduce((s,{product,qty}) => s + (Number(product.price) || FIXED_PRICE_TND) * qty, 0);
+const total = subtotal + DELIVERY_FEE_TND;
   const upd = k => e => setForm(f => ({...f,[k]:e.target.value}));
 
   // ── Produit sélectionné à afficher dans le formulaire ───
@@ -430,7 +446,7 @@ export default function CheckoutPage() {
         ville_cli:      form.ville_id,        // ID de ville (1-24), voir mapping VILLES
         nbr_colis:      totalQty,
         type_colis_tab: "0",                  // taille de colis par défaut
-        ttc_cmd:        subtotal.toFixed(3),
+        ttc_cmd:        total.toFixed(3),
         tel_cli:        form.phone,
         tel_cli2:       "",
         tel_cli3:       "",                   // requis par l'API ADEX
@@ -488,7 +504,7 @@ export default function CheckoutPage() {
       addNotification?.({
         type: "order",
         title: "Nouvelle commande",
-        message: `${form.name} — ${totalQty} article${totalQty > 1 ? "s" : ""} — ${subtotal.toFixed(3)} TND`,
+        message: `${form.name} — ${totalQty} article${totalQty > 1 ? "s" : ""} — ${total.toFixed(3)} TND`,
         trackingNumber: data.num_suivi_cmd,
       });
     } catch (err) {
@@ -836,6 +852,20 @@ export default function CheckoutPage() {
                       </span>
                     </div>
 
+                    <div style={{
+                      padding:"12px 14px", background:"rgba(255,255,255,.10)",
+                      borderRadius:12, border:"1px solid rgba(255,255,255,.22)",
+                      fontFamily:FONT_FAMILY, color:INK, fontSize:13,
+                    }}>
+                      <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
+                        <span>Sous-total</span><span>{subtotal.toFixed(2)} TND</span>
+                      </div>
+                      <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
+<span>Livraison</span><span>{DELIVERY_FEE_TND.toFixed(2)} TND</span>                      </div>
+                      <div style={{display:"flex",justifyContent:"space-between",fontWeight:800,borderTop:"1px solid rgba(42,50,110,0.12)",paddingTop:6}}>
+<span>Total à payer</span><span>{total.toFixed(2)} TND</span>                      </div>
+                    </div>
+
                     {error && <p style={{color:"#dc2626",fontSize:12,fontFamily:FONT_FAMILY,margin:0}}>{error}</p>}
 
                     <div className="co-brow" style={{display:"flex",gap:10,marginTop:2}}>
@@ -852,6 +882,7 @@ export default function CheckoutPage() {
               {selectedItem && (
                 <ProductPreview
                   item={selectedItem}
+                  subtotal={subtotal}
                   onIncrease={() => updateQty?.(selectedItem.product.id, selectedItem.qty + 1)}
                   onDecrease={() => updateQty?.(selectedItem.product.id, Math.max(1, selectedItem.qty - 1))}
                 />

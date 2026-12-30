@@ -56,29 +56,27 @@ const IconRefresh = () => (
     <path d="M3.51 15a9 9 0 1 0 .49-5"/>
   </svg>
 );
+// Position sur Google Maps : adresse, ou coordonnées exactes "latitude,longitude"
+const MAP_QUERY = "Route de la plage, 4011 Hammam Sousse, Tunisie";
+const MAP_EMBED = `https://www.google.com/maps?q=${encodeURIComponent(MAP_QUERY)}&z=16&hl=fr&output=embed`;
+const MAP_LINK = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(MAP_QUERY)}`;
+
 const CONTACTS = [
-  {
-    Icon: IconPin,
-    title: "Adresse",
-    lines: [
-      { text: "طريق الشاطئ الطابق الأول 4011 حمام سوسة", bold: true,  color: "#fff" },
-      { text: "سوسة، تونس",   bold: false, color: "rgba(255,255,255,0.70)" },
-    ],
-  },
   {
     Icon: IconPhone,
     title: "Téléphone",
     lines: [
-      { text: "+216 70 248 170", bold: true, color: "#fff" },
-      { text: "Lun–Ven, 9h–18h",   bold: true, color: C.rose },
+      { text: "+216 54 444 452", bold: true, color: "#fff" },
+      { text: "+216 54 479 909", bold: true, color: "#fff" },
+      { text: "Lun–Ven, 9h–18h", bold: true, color: C.rose },
     ],
   },
   {
     Icon: IconMail,
     title: "Email",
     lines: [
-      { text: "contact@registre-entreprises.tn", bold: true,  color: "#fff" },
-      { text: "Identifiant: 1741070V", bold: false, color: "rgba(255,255,255,0.70)" },
+      { text: "khbouclean08@gmail.com", bold: true,  color: "#fff" },
+      { text: "Identifiant: 1741070V",  bold: false, color: "rgba(255,255,255,0.70)" },
     ],
   },
   {
@@ -86,7 +84,7 @@ const CONTACTS = [
     title: "Chat en direct",
     lines: [
       { text: "Disponible sur notre site", bold: true,  color: "#fff" },
-      { text: "Lun–Sam, 8h–20h",          bold: false, color: "rgba(255,255,255,0.70)" },
+      { text: "Lun–Sam, 8h–20h",           bold: false, color: "rgba(255,255,255,0.70)" },
     ],
   },
 ];
@@ -127,7 +125,7 @@ const ContactPage = () => {
 
       <div style={{
         position: "relative",
-        backgroundImage: `url('/v.png')`,
+        backgroundImage: `url('/v.webp')`,
         backgroundSize: "cover",
         backgroundPosition: "center center",
         backgroundRepeat: "no-repeat",
@@ -148,29 +146,22 @@ const ContactPage = () => {
           zIndex: 1,
           color: "#fff",
         }}>
-          <div className="container">
-            <p style={{
-              fontSize: 12, fontWeight: 700,
-              color: "rgba(255,255,255,0.55)",
-              letterSpacing: ".18em", textTransform: "uppercase",
-              fontFamily: FONT,
-            }}>
-              Besoin d'aide ?
-            </p>
-            <h1 style={{
-              fontFamily: FONT,
-              fontSize: "clamp(32px, 4.5vw, 50px)",
-              fontWeight: 900,
-            }}>
-              Contactez-nous
-            </h1>
-            <p style={{
-              color: "rgba(255,255,255,.65)", fontSize: 17,
-              fontFamily: FONT, margin: 0,
-            }}>
-              Notre équipe vous répond sous 24h
-            </p>
-          </div>
+         <div className="container" >
+           <h1 style={{ margin: 0 }}>
+             <img
+               src="/contactez-nous.png"
+               alt="Contactez-nous - كلمنا"
+               style={{
+                   position: "relative",
+                   top:"10px",
+                  paddingTop:"50px",
+                 display: "block",
+                 width: "clamp(220px, 38vw, 460px)",
+                 height: "auto",
+               }}
+             />
+           </h1>
+         </div>
         </div>
 
         {/* ── DEUX COLONNES ── */}
@@ -398,7 +389,47 @@ const ContactPage = () => {
         </div>
       </div>
 
+      {/* ── OÙ NOUS TROUVER ── */}
+      <section className="find-us">
+        <div className="find-us-top">
+          <img className="find-us-bg" src="/fond-rose.webp" alt="" />
+          <h2 className="find-us-title" >
+            <img src="/nous-trouver.png" alt="Où nous trouver - فين تلقاونا" />
+          </h2>
+          <img className="find-us-pin" src="/mousse-pin.png" alt="" />
+        </div>
+        <div className="find-us-map">
+          <iframe
+            title="Notre position sur Google Maps"
+            src={MAP_EMBED}
+            loading="lazy"
+            allowFullScreen
+            referrerPolicy="no-referrer-when-downgrade"
+          />
+          <a href={MAP_LINK} target="_blank" rel="noreferrer">Itinéraire ↗</a>
+        </div>
+      </section>
+
       <style>{`
+        /* ── OÙ NOUS TROUVER ── */
+        .find-us-top { position: relative; z-index: 2; }
+        .find-us-bg { display: block; width: 100%; height: auto; }
+        .find-us-title { position: absolute; left: 5%; top: 15%; width: 40%; margin: 0; }
+        .find-us-title img { display: block; width: 100%; height: auto; }
+        /* la mousse déborde sur la carte, sans bloquer la souris */
+        .find-us-pin {
+          position: absolute; left: 63.317%; top: 9.683%; width: 25.327%;
+          height: auto; pointer-events: none;
+        }
+        /* carte sur toute la largeur */
+        .find-us-map { position: relative; z-index: 1; height: clamp(420px, 40vw, 720px); }
+        .find-us-map iframe { display: block; width: 100%; height: 100%; border: 0; }
+        .find-us-map a {
+          position: absolute; right: 16px; top: 16px;
+          padding: 10px 20px; border-radius: 30px;
+          background: #E7398B; color: #fff;
+          font-size: 13px; font-weight: 700; text-decoration: none;
+        }
         @keyframes shimmer {
           0%   { background-position: 0% 0%; }
           100% { background-position: 200% 0%; }
@@ -408,6 +439,8 @@ const ContactPage = () => {
 
         /* Tablette : ≤ 768px */
         @media (max-width: 768px) {
+          .find-us-title { left: 4%; top: 14%; width: 52%; }
+          .find-us-map { height: 380px; }
           .contact-grid {
             grid-template-columns: 1fr !important;
           }
@@ -430,7 +463,7 @@ const ContactPage = () => {
             width: calc(100% - 40px) !important;
             position: relative !important;
             background: rgba(255, 255, 255, 0.25) !important;
-            backdropFilter: blur(12px) !important;
+            backdrop-filter: blur(12px) !important;
             -webkit-backdrop-filter: blur(12px) !important;
           }
         }
@@ -468,7 +501,7 @@ const ContactPage = () => {
             padding: 28px 20px !important;
             position: relative !important;
             background: rgba(255, 255, 255, 0.2) !important;
-            backdropFilter: blur(10px) !important;
+            backdrop-filter: blur(10px) !important;
             -webkit-backdrop-filter: blur(10px) !important;
           }
         }

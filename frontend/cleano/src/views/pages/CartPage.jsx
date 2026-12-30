@@ -27,8 +27,9 @@ const CartPage = () => {
 
   // Prix fixe en TND
   const FIXED_PRICE_TND = 15;
+  const DELIVERY_FEE_TND = 7;
   const safeSubtotal = cartItems.reduce((s, { qty }) => s + FIXED_PRICE_TND * qty, 0);
-  const safeShipping = safeSubtotal >= 35 ? 0 : 4.99;
+  const safeShipping = DELIVERY_FEE_TND;
   const safeTotal = safeSubtotal + safeShipping;
 
   const isResponsive = isMobile || isTablet;
@@ -354,34 +355,10 @@ const CartPage = () => {
               </h2>
               <div style={{ display: "flex", flexDirection: "column", gap: 14, marginBottom: 24 }}>
                 <Row label="Sous-total" value={`${safeSubtotal.toFixed(2)} TND`} isMobile={isMobile} />
-                <Row label="Livraison" value={safeShipping === 0 ? "Gratuite 🎉" : `${safeShipping.toFixed(2)} TND`} isMobile={isMobile} />
+                <Row label="Livraison" value={`${safeShipping.toFixed(2)} TND`} isMobile={isMobile} />
                 <div style={{ height: 1, background: "#E8EAF6", margin: "4px 0" }} />
                 <Row label="Total" value={`${safeTotal.toFixed(2)} TND`} bold isMobile={isMobile} />
               </div>
-
-              {/* Barre de progression livraison gratuite */}
-              {safeShipping > 0 && (
-                <div style={{ marginBottom: 24, padding: "12px 14px", background: "#F8F9FF", borderRadius: 12, border: "1px solid #E8EAF6" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                    <span style={{ fontSize: isMobile ? 10 : 11, color: "#8892B0" }}>Livraison gratuite dès 35 TND</span>
-                    <span style={{ fontSize: isMobile ? 10 : 11, fontWeight: 700, color: "#E7398B" }}>
-                      {Math.min((safeSubtotal / 35) * 100, 100).toFixed(0)}%
-                    </span>
-                  </div>
-                  <div style={{ height: 5, borderRadius: 10, background: "#E8EAF6", overflow: "hidden" }}>
-                    <div style={{
-                      height: "100%",
-                      background: "linear-gradient(90deg, #E7398B, #F472B6)",
-                      borderRadius: 10,
-                      width: `${Math.min((safeSubtotal / 35) * 100, 100)}%`,
-                      transition: "width 0.8s ease-out"
-                    }} />
-                  </div>
-                  <p style={{ fontSize: isMobile ? 10 : 11, color: "#8892B0", marginTop: 8 }}>
-                    Encore {Math.max(0, 35 - safeSubtotal).toFixed(2)} TND pour la livraison gratuite
-                  </p>
-                </div>
-              )}
 
               <button
                 className="btn btn-accent"

@@ -118,6 +118,7 @@ const NAV_GROUPS = [
       iconKey: "produits", label: "Produits", page: "admin-produits",
       sub: [
         { page: "admin-produits",         label: "Liste des produits" },
+        { page: "admin-categories",       label: "Gestion des catégories" },
         { page: "admin-stock",            label: "Gestion du stock" },
         { page: "admin-stock-historique", label: "Historique du stock" },
       ],

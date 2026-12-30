@@ -1,9 +1,10 @@
 // ============================================================
-// src/views/pages/MapPage.jsx — Responsive
+// src/views/pages/MapPage.jsx — Responsive (carte rose tn.svg)
+// Nécessite : /public/tn.svg  et  src/views/components/TunisiaMap.jsx
 // ============================================================
 import { useState, useRef, useEffect, useMemo } from "react";
 import { loadGouvernorats } from "../../data/gouvernoratsStore";
-
+import TunisiaMap from "./TunisiaMap";
 const FONT = "'Raleway', system-ui, sans-serif";
 const C = {
   navy:     "#1B2559",
@@ -14,10 +15,7 @@ const C = {
   white:    "#FFFFFF",
 };
 
-// ── Noms des gouvernorats (tels qu'utilisés dans le SVG) ────────
-// Les points de vente eux-mêmes viennent maintenant du store admin
-// (géré depuis "Gouvernorats" / "Points de vente" dans le tableau de bord),
-// et non plus d'une liste codée en dur ici.
+// ── Noms des gouvernorats (tels qu'utilisés dans tn.svg : 23, Gabès est dans Médenine) ──
 const GOV_META = {
   tunis:      "Tunis",
   ariana:     "Ariana",
@@ -46,7 +44,6 @@ const GOV_META = {
 };
 
 // Normalise un nom pour le comparer sans accents/espaces/casse
-// (ex: "Béja" ↔ "beja", "Le Kef" ↔ "Kef", "Ben Arous" ↔ "BenArous")
 const normalizeGovName = (s) =>
   (s ?? "")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -57,20 +54,6 @@ const normalizeGovName = (s) =>
 const GOV_IDS = Object.keys(GOV_META);
 
 const STYLES = `
-  @keyframes pinDrop {
-    0%   { transform: translate(-50%,-160%) scale(.5); opacity:0; }
-    65%  { transform: translate(-50%,-92%)  scale(1.18); opacity:1; }
-    82%  { transform: translate(-50%,-106%) scale(.94); }
-    100% { transform: translate(-50%,-100%) scale(1); opacity:1; }
-  }
-  @keyframes pinPulse {
-    0%,100% { transform:translateX(-50%) scale(1);   opacity:.4; }
-    50%     { transform:translateX(-50%) scale(1.8); opacity:.1; }
-  }
-  @keyframes ripple {
-    0%   { transform:translate(-50%,-50%) scale(0);   opacity:.65; }
-    100% { transform:translate(-50%,-50%) scale(3.5); opacity:0; }
-  }
   @keyframes slideUp {
     from { opacity:0; transform:translateY(20px); }
     to   { opacity:1; transform:translateY(0); }
@@ -87,8 +70,6 @@ const STYLES = `
   @media (max-width: 768px) {
     .map-grid { grid-template-columns: 1fr !important; }
     .map-panel { padding-top: 0 !important; }
-    .map-svg-wrap { width: 100% !important; left: 0 !important; top: 0 !important; }
-    .map-svg-outer { width: 100% !important; overflow: hidden !important; }
   }
 `;
 
@@ -99,132 +80,6 @@ if (typeof document !== "undefined" && !document.getElementById("map-page-styles
   document.head.appendChild(s);
 }
 
-// ── TunisiaMap ──────────────────────────────────────────────
-const TunisiaMap = ({ selected, hovered, onSelect, onHover, onLeave, isMobile }) => {
-  const containerRef = useRef(null);
-  const svgRef       = useRef(null);
-  const wrapRef      = useRef(null);
-  const loadedRef    = useRef(false);
-  const [pinPos, setPinPos] = useState(null);
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container || loadedRef.current) return;
-    loadedRef.current = true;
-
-    fetch("/tunisia-governorates.svg")
-      .then(r => r.text())
-      .then(svgText => {
-        container.innerHTML = svgText;
-        const svg = container.querySelector("svg");
-        if (!svg) return;
-        svgRef.current = svg;
-        svg.removeAttribute("width");
-        svg.removeAttribute("height");
-        svg.style.cssText = "width:100%;height:auto;display:block;";
-        const cp = svg.querySelector("#Copyright");
-        if (cp) cp.style.display = "none";
-
-        GOV_IDS.forEach(id => {
-          const el = svg.querySelector(`#${id}`);
-          if (!el) return;
-          el.style.fill        = "#ffffff";
-          el.style.stroke      = "#1B2559";
-          el.style.strokeWidth = "0.7";
-          el.style.cursor      = "pointer";
-          el.style.transition  = "fill .18s, filter .18s";
-          el.addEventListener("mouseenter", () => onHover(id));
-          el.addEventListener("mouseleave", onLeave);
-          el.addEventListener("click",      () => onSelect(id));
-          el.addEventListener("touchend",   (e) => { e.preventDefault(); onSelect(id); });
-        });
-      })
-      .catch(() => {
-        container.innerHTML = `<p style="color:#E7398B;text-align:center;padding:20px;font-size:13px;">
-          Placez <strong>tunisia-governorates.svg</strong> dans <code>/public/</code></p>`;
-      });
-  }, []);
-
-  useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-
-    GOV_IDS.forEach(id => {
-      const el = svg.querySelector(`#${id}`);
-      if (!el) return;
-      if (id === selected) {
-        el.style.fill = "#E7398B";
-        el.style.filter = "drop-shadow(0 2px 10px rgba(231,57,139,0.5))";
-        el.style.strokeWidth = "1.4";
-      } else if (id === hovered) {
-        el.style.fill = "#93C5FD";
-        el.style.filter = "drop-shadow(0 1px 4px rgba(147,197,253,0.4))";
-        el.style.strokeWidth = "1";
-      } else {
-        el.style.fill = "#FFFFFF";
-        el.style.filter = "none";
-        el.style.strokeWidth = "0.7";
-      }
-    });
-
-    if (selected && svgRef.current && wrapRef.current) {
-      const el = svg.querySelector(`#${selected}`);
-      if (!el) return;
-      requestAnimationFrame(() => {
-        try {
-          const bbox    = el.getBBox();
-          const svgRect = svg.getBoundingClientRect();
-          const wrap    = wrapRef.current.getBoundingClientRect();
-          const vb      = svg.viewBox.baseVal;
-          if (!vb || vb.width === 0) return;
-          const scaleX = svgRect.width  / vb.width;
-          const scaleY = svgRect.height / vb.height;
-          const cx = (bbox.x + bbox.width  / 2) * scaleX + (svgRect.left - wrap.left);
-          const cy = (bbox.y + bbox.height / 2) * scaleY + (svgRect.top  - wrap.top);
-          setPinPos({ x: (cx / wrap.width) * 100, y: (cy / wrap.height) * 100 });
-        } catch (_) {}
-      });
-    } else {
-      setPinPos(null);
-    }
-  }, [selected, hovered]);
-
-  // ── Desktop : positions hardcodées originales ──
-  // ── Mobile  : centré, pas de débordement ──
-  return (
-    <div ref={wrapRef} style={{ position: "relative", width: isMobile ? "100%" : "110%", overflow: isMobile ? "hidden" : "visible" }}>
-      <div
-        ref={containerRef}
-        className="map-svg-wrap"
-        style={isMobile ? {
-          width: "100%",
-          position: "relative",
-          left: 0,
-          top: 0,
-        } : {
-          width: "120%",
-          position: "relative",
-          left: "-30%",
-          top: "-10rem",
-        }}
-      />
-      {pinPos && (
-        <div key={selected} style={{ position:"absolute", left:`${pinPos.x}%`, top:`${pinPos.y}%`, pointerEvents:"none", zIndex:10 }}>
-          <div style={{ position:"absolute", left:"50%", top:"50%", width:52, height:52, borderRadius:"50%", border:"2px solid #E7398B", animation:"ripple 0.65s ease-out forwards" }}/>
-          <div style={{ position:"absolute", left:"50%", bottom:0, transform:"translate(-50%,-100%)", animation:"pinDrop 0.5s cubic-bezier(0.34,1.56,0.64,1) forwards" }}>
-            <svg width="28" height="38" viewBox="0 0 30 40" fill="none">
-              <path d="M15 0C6.72 0 0 6.72 0 15C0 26.25 15 40 15 40C15 40 30 26.25 30 15C30 6.72 23.28 0 15 0Z" fill="#E7398B"/>
-              <circle cx="15" cy="15" r="6.5" fill="white" opacity="0.95"/>
-              <circle cx="15" cy="15" r="3.8" fill="#E7398B"/>
-            </svg>
-          </div>
-          <div style={{ position:"absolute", left:"50%", bottom:-5, width:16, height:5, borderRadius:"50%", background:"rgba(231,57,139,0.22)", animation:"pinPulse 1.6s ease-in-out infinite" }}/>
-        </div>
-      )}
-    </div>
-  );
-};
-
 // ── MapPage ─────────────────────────────────────────────────
 const MapPage = () => {
   const [selected,   setSelected]   = useState(null);
@@ -233,7 +88,7 @@ const MapPage = () => {
   const [isMobile,   setIsMobile]   = useState(false);
   const mapRef = useRef(null);
 
-  // ── Points de vente gérés depuis l'admin (Gouvernorats / Points de vente) ──
+  // ── Points de vente gérés depuis l'admin ──
   const [govs, setGovs] = useState(loadGouvernorats());
   useEffect(() => {
     const refresh = () => setGovs(loadGouvernorats());
@@ -241,8 +96,7 @@ const MapPage = () => {
     return () => window.removeEventListener("gouvernorats-updated", refresh);
   }, []);
 
-  // Associe chaque id de région du SVG (ex: "beja") au gouvernorat admin
-  // correspondant (ex: { name:"Béja", points:[...] }), par nom normalisé.
+  // Associe chaque id de région du SVG au gouvernorat admin correspondant
   const govById = useMemo(() => {
     const map = {};
     GOV_IDS.forEach(id => {
@@ -289,7 +143,7 @@ const MapPage = () => {
 
         {/* Header */}
         <div style={{
-          padding: isMobile ? "100px 20px 20px" : "120px 40px 16px",
+          padding: isMobile ? "100px 20px 20px" : "110px 40px 12px",
           textAlign: "center",
         }}>
           <h1 style={{
@@ -297,39 +151,32 @@ const MapPage = () => {
             fontSize: isMobile ? 26 : 36,
             fontWeight: 900,
             color: "#fff",
-            margin: "0 0 8px",
-            textShadow: "0 2px 20px rgba(0,0,0,0.3)",
+             textShadow: "0 2px 20px rgba(0,0,0,0.3)",
           }}>
             Nos points de vente
           </h1>
-          <p style={{
-            color: "rgba(255,255,255,0.75)",
-            fontSize: isMobile ? 13 : 15,
-            margin: 0,
-          }}>
-            {isMobile ? "Tapez" : "Cliquez"} sur un gouvernorat pour voir les points disponibles
-          </p>
+
         </div>
 
         {/* Grille carte + panel */}
         <div className="map-grid" style={{
           maxWidth: 1200,
           margin: "0 auto",
-          padding: isMobile ? "0 16px 40px" : "0 24px 64px",
+          padding: isMobile ? "0 16px 40px" : "0 24px 48px",
           display: "grid",
-          gridTemplateColumns: isMobile ? "1fr" : "65fr 35fr",
+          gridTemplateColumns: isMobile ? "1fr" : "55fr 45fr",
           gap: isMobile ? 20 : 28,
-          alignItems: "start",
+          alignItems: "center",
         }}>
 
           {/* Carte */}
-          <div style={{ overflow: isMobile ? "hidden" : "visible" }}>
-            <div ref={mapRef} style={{ position: "relative" }} onMouseMove={handleMouseMove}>
+          <div>
+            <div ref={mapRef} style={{ position: "relative", top:'-100px',left:'-50px' }} onMouseMove={handleMouseMove}>
               <TunisiaMap
                 selected={selected}
                 hovered={hovered}
                 isMobile={isMobile}
-                onSelect={(key) => setSelected(key === selected ? null : key)}
+                onSelect={(key) => setSelected(prev => (prev === key ? null : key))}
                 onHover={(key) => setHovered(key)}
                 onLeave={() => setHovered(null)}
               />
@@ -355,18 +202,18 @@ const MapPage = () => {
             </div>
 
             {/* Légende */}
-            <div style={{ display: "flex", gap: 14, justifyContent: "center", marginTop: 10, flexWrap: "wrap" }}>
-              {[{ color: "#E7398B", label: "Sélectionné" }, { color: "#93C5FD", label: "Survolé" }, { color: "#FFFFFF", label: "Disponible" }].map(({ color, label }) => (
+            <div style={{ display: "flex", gap: 14, justifyContent: "center", marginTop: 12, flexWrap: "wrap" }}>
+              {[{ color: "#E7398B", label: "Sélectionné" }, { color: "#F472B6", label: "Survolé" }, { color: "#FBCFE8", label: "Disponible" }].map(({ color, label }) => (
                 <div key={label} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <div style={{ width: 10, height: 10, borderRadius: 3, background: color, border: "1px solid rgba(255,255,255,0.3)" }}/>
-                  <span style={{ fontSize: 9, color: "rgba(255,255,255,0.8)", fontWeight: 600 }}>{label}</span>
+                  <div style={{ width: 10, height: 10, borderRadius: 3, background: color, border: "1px solid rgba(255,255,255,0.5)" }}/>
+                  <span style={{ fontSize: 10, color: "rgba(255,255,255,0.85)", fontWeight: 600 }}>{label}</span>
                 </div>
               ))}
             </div>
           </div>
 
           {/* Panel info */}
-          <div className="map-panel" style={{ paddingTop: isMobile ? 0 : 20 }}>
+          <div className="map-panel">
             {!selected ? (
               <div className="map-panel-card" style={{ textAlign: "center" }}>
                 <div style={{
@@ -441,7 +288,15 @@ const MapPage = () => {
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.magenta} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 2 }}>
                         <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
                       </svg>
-                      <span style={{ fontSize: 12, color: "#555", lineHeight: 1.5 }}>{pt.adresse}</span>
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${pt.adresse}, ${pt.ville}, ${data.name}, Tunisie`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Voir sur Google Maps"
+                        style={{ fontSize: 12, color: C.magenta, lineHeight: 1.5, textDecoration: "underline" }}
+                      >
+                        {pt.adresse}
+                      </a>
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, paddingLeft: 34 }}>
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.magenta} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
