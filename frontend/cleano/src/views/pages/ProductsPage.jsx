@@ -44,15 +44,21 @@ const PRODUCT_STYLE_MAP = {
 };
 
 // Résoudre couleur/badge depuis le nom du produit
+const STYLE_RULES = [
+  { words:["tissu"], color:"#9E9E9E", badge:"Gris" },
+  { words:["degraissant","cuisine","cuissine"], color:"#f9a825", badge:"Jaune" },
+  { words:["calcair"], color:"#1a1a1a", badge:"Noir" },
+  { words:["vitre"], color:"#4fc3f7", badge:"Bleu" },
+  { words:["sanitaire"], color:"#8bc34a", badge:"Vert" },
+  { words:["anti tache"], color:"#E7398B", badge:"Rose" },
+  { words:["sols"], color:"#F97316", badge:"Orange" },
+];
+const normalize = (t) => (t ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[-_\s]+/g, " ").trim();
+
 const resolveStyle = (name, idx) => {
-  const key = name?.toLowerCase().trim() ?? "";
-  // Cherche d'abord une correspondance exacte
-  if (PRODUCT_STYLE_MAP[key]) return PRODUCT_STYLE_MAP[key];
-  // Cherche une correspondance partielle
-  for (const [k, v] of Object.entries(PRODUCT_STYLE_MAP)) {
-    if (key.includes(k) || k.includes(key)) return v;
-  }
-  // Fallback par index
+  const key = normalize(name);
+  const rule = STYLE_RULES.find((r) => r.words.some((w) => key.includes(w)));
+  if (rule) return rule;
   const FALLBACK_COLORS = ["#6366F1","#10B981","#F59E0B","#3B82F6","#8B5CF6","#F97316","#EC4899","#14B8A6"];
   const FALLBACK_BADGES = ["Violet","Vert","Orange","Bleu","Mauve","Orange","Rose","Cyan"];
   return { color: FALLBACK_COLORS[idx % FALLBACK_COLORS.length], badge: FALLBACK_BADGES[idx % FALLBACK_BADGES.length] };

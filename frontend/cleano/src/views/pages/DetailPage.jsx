@@ -1,8 +1,6 @@
-// ============================================================
-// src/views/pages/DetailPage.jsx
+ // src/views/pages/DetailPage.jsx
 // Données : API DB uniquement (même logique que ProductsPage)
-// ============================================================
-import { useState, useEffect } from "react";
+ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCartController }      from "../../controllers/useCartController";
 import { useFavoritesController } from "../../controllers/useFavoritesController";
@@ -39,12 +37,21 @@ const PRODUCT_STYLE_MAP = {
   "nettoyant concentre tous sols fruite": { color:"#F97316", badge:"Orange" },
 };
 
+const STYLE_RULES = [
+  { words:["tissu"], color:"#9E9E9E", badge:"Gris" },
+  { words:["degraissant","cuisine","cuissine"], color:"#f9a825", badge:"Jaune" },
+  { words:["calcair"], color:"#1a1a1a", badge:"Noir" },
+  { words:["vitre"], color:"#4fc3f7", badge:"Bleu" },
+  { words:["sanitaire"], color:"#8bc34a", badge:"Vert" },
+  { words:["anti tache"], color:"#E7398B", badge:"Rose" },
+  { words:["sols"], color:"#F97316", badge:"Orange" },
+];
+const normalize = (t) => (t ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[-_\s]+/g, " ").trim();
+
 const resolveStyle = (name, idx = 0) => {
-  const key = name?.toLowerCase().trim() ?? "";
-  if (PRODUCT_STYLE_MAP[key]) return PRODUCT_STYLE_MAP[key];
-  for (const [k, v] of Object.entries(PRODUCT_STYLE_MAP)) {
-    if (key.includes(k) || k.includes(key)) return v;
-  }
+  const key = normalize(name);
+  const rule = STYLE_RULES.find((r) => r.words.some((w) => key.includes(w)));
+  if (rule) return rule;
   const FALLBACK_COLORS = ["#6366F1","#10B981","#F59E0B","#3B82F6","#8B5CF6","#F97316","#EC4899","#14B8A6"];
   const FALLBACK_BADGES = ["Violet","Vert","Orange","Bleu","Mauve","Orange","Rose","Cyan"];
   return { color: FALLBACK_COLORS[idx % FALLBACK_COLORS.length], badge: FALLBACK_BADGES[idx % FALLBACK_BADGES.length] };
@@ -241,7 +248,7 @@ const DetailPage = () => {
       .catch(() => setLoading(false));
   }, []);
 
-  const product = allProducts.find(p => p.id === Number(selectedProductId));
+  const product = allProducts.find(p => String(p.id) === String(selectedProductId));
 
   // Hors boutique : cartons + pièces. Dans la boutique : pièces seules.
   const totalPieces = isShop ? qty : cartons * (product?.perCarton ?? 0) + qty;
@@ -440,10 +447,27 @@ const DetailPage = () => {
 
             {/* Livraison et total : boutique uniquement */}
             {isShop && product.price > 0 && (
-              <div style={{ fontSize:14, fontFamily:"'Rubik', sans-serif", color:C.navy, lineHeight:1.8 }}>
-                <div>Livraison : <strong>{FRAIS_LIVRAISON.toFixed(2)} TND</strong></div>
-                <div>Total avec livraison : <strong>{(product.price * qty + FRAIS_LIVRAISON).toFixed(2)} TND</strong></div>
+              <div
+                style={{
+                  fontSize: 14,
+                  fontFamily: "'Rubik', sans-serif",
+                  color: C.navy,
+                  lineHeight: 1.8,
+                }}
+              >
+                <div>
+                  Livraison :{" "}
+                  <strong>{FRAIS_LIVRAISON.toFixed(2)} TND</strong>
+                </div>
+                <div>
+                  Total avec livraison :{" "}
+                  <strong>
+                    {(product.price * qty + FRAIS_LIVRAISON).toFixed(2)} TND
+                  </strong>
+                </div>
               </div>
+
+
             )}
 
             {product.description && (

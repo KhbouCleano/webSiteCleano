@@ -32,7 +32,7 @@ export const updateQty = (items, productId, qty) => {
 /** Compute totals */
 export const computeCartTotals = (items) => {
   const subtotal = items.reduce((sum, i) => sum + i.product.price * i.qty, 0);
-  const shipping = subtotal === 0 ? 0 : subtotal >= 35 ? 0 : 4.99;
+  const shipping = subtotal === 0 ? 0 : subtotal >= 35 ? 0 : 7;
   const total = subtotal + shipping;
   const count = items.reduce((sum, i) => sum + i.qty, 0);
   return { subtotal, shipping, total, count };

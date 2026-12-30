@@ -779,6 +779,7 @@ export default function ProduitsPage() {
           </div>
         )}
 
+
         <FormField label="Nom du produit" required>
           <FormInput
             value={form.name}
@@ -786,6 +787,80 @@ export default function ProduitsPage() {
             placeholder="Ex: Nettoyant Multi-surfaces"
           />
         </FormField>
+
+        <FormField label="Description">
+          <FormTextarea
+            value={form.description || ""}
+            onChange={f("description")}
+            rows={3}
+            placeholder="Description du produit…"
+          />
+        </FormField>
+
+        <div style={{
+          display: "grid",
+          gridTemplateColumns: "1fr 1fr",
+          gap: 12,
+        }}>
+          <FormField label="Prix (TND)" required>
+            <FormInput
+              type="number"
+              step="0.01"
+              value={form.price}
+              onChange={f("price")}
+              placeholder="0.00"
+            />
+          </FormField>
+
+          <FormField label="Stock">
+            <FormInput
+              type="number"
+              value={form.stock}
+              onChange={f("stock")}
+              placeholder="0"
+              disabled={!!editing}
+            />
+          </FormField>
+        </div>
+
+        {editing && (
+          <p style={{
+            fontSize: 11,
+            color: "#8892B0",
+            marginTop: -8,
+            marginBottom: 12,
+          }}>
+            Le stock se modifie avec le bouton « Ajuster ».
+          </p>
+        )}
+
+        <FormField label="Catégorie">
+          <FormSelect
+            value={form.category_id || ""}
+            onChange={f("category_id")}
+          >
+            <option value="">Choisir une catégorie</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label || c.name}
+              </option>
+            ))}
+          </FormSelect>
+        </FormField>
+
+        <FormField label="Images du produit">
+          <MultiImageField
+            value={form.images || []}
+            onChange={(images) =>
+              setForm((prev) => ({
+                ...prev,
+                images,
+                image: images[0] || "",
+              }))
+            }
+          />
+        </FormField>
+
 
         <FormField label="Description">
           <FormTextarea
