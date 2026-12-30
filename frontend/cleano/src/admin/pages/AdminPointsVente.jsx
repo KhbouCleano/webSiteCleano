@@ -7,7 +7,7 @@ import {
   loadGouvernorats, addPoint, updatePoint, deletePoint,
 } from "../../data/gouvernoratsStore";
 import {
-  AdminModal, AdminConfirm, inputStyle, labelStyle, btnPrimary, btnGhost, FONT, C,
+  AdminModal, AdminConfirm, inputStyle, labelStyle, btnPrimary, FONT, C,
 } from "../components/AdminModal";
 
 const emptyForm = { govId: "", ville: "", adresse: "", tel: "" };
@@ -26,9 +26,9 @@ const useIsMobile = (breakpoint = 768) => {
 };
 
 export default function AdminPointsVente() {
-  // Si votre store de navigation transmet des paramètres (navigate(page, params)),
-  // on récupère ici un gouvernorat pré-sélectionné venant de la page "Gouvernorats".
-  const pageParams = useAppStore((s) => s.pageParams) ?? {};
+  // Gouvernorat choisi sur la page "Gouvernorats" : le store le range
+  // dans selectedProductId (2e argument de navigate)
+  const pageParams = useAppStore((s) => s.selectedProductId) ?? {};
   const isMobile = useIsMobile();
 
   const [data, setData] = useState(loadGouvernorats());
@@ -240,7 +240,8 @@ export default function AdminPointsVente() {
       )}
 
       {/* Modal — ajout / édition */}
-      <AdminModal open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? "Modifier le point de vente" : "Ajouter un point de vente"}>
+      <AdminModal open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? "Modifier le point de vente" : "Ajouter un point de vente"}
+        onSubmit={handleSubmit} submitLabel={editing ? "Enregistrer" : "Ajouter"}>
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div>
             <label style={labelStyle}>Gouvernorat</label>
@@ -269,10 +270,6 @@ export default function AdminPointsVente() {
               placeholder="Ex : (+216) 54 444 428" style={inputStyle} />
           </div>
           {formError && <p style={{ color: "#EF4444", fontSize: 12, margin: 0 }}>{formError}</p>}
-        </div>
-        <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 20 }}>
-          <button onClick={() => setModalOpen(false)} style={btnGhost}>Annuler</button>
-          <button onClick={handleSubmit} style={btnPrimary}>{editing ? "Enregistrer" : "Ajouter"}</button>
         </div>
       </AdminModal>
 

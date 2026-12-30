@@ -65,118 +65,222 @@ router.get('/:id', async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
-
-// ── POST /api/products ────────────────────────────────────────
+// ===============================
+// AJOUTER UN PRODUIT AVEC PLUSIEURS IMAGES
+// ===============================
 router.post('/', async (req, res) => {
   try {
-    const { name, description, price, category_id, stock, image, badges } = req.body;
+    const {
+      name,
+      description,
+      price,
+      category_id,
+      stock,
+      image,
+      images,
+      badges
+    } = req.body;
 
+    // Vérifier le nom du produit
     if (!name || !name.trim()) {
-      return res.status(400).json({ error: 'Le nom du produit est requis.' });
-    }
-
-    // ── Interdiction stricte des doublons de nom ─────────────
-    if (await nameAlreadyExists(name)) {
-      return res.status(409).json({
-        error: `Un produit nommé "${name.trim()}" existe déjà. Choisissez un nom différent.`,
+      return res.status(400).json({
+        success: false,
+        message: 'Le nom du produit est obligatoire.'
       });
     }
 
-    // Convertir badges en format PostgreSQL array
-    const badgesArray = Array.isArray(badges) ? badges : [];
-    const badgesPg = badgesArray.length > 0
-      ? `{${badgesArray.map(b => `"${b}"`).join(',')}}`
-      : '{}';
+    // Vérifier si le produit existe déjà
+    const exists = await nameAlreadyExists(name.trim());
 
-    const [result] = await sequelize.query(
-      `INSERT INTO products (name, description, price, category_id, stock, image, badges, created_at)
-       VALUES (:name, :description, :price, :category_id, :stock, :image, :badges, NOW())
-       RETURNING *`,
+    if (exists) {
+      return res.status(409).json({
+        success: false,
+        message: 'Ce produit existe déjà.'
+      });
+    }
+
+    // Préparer les images
+    let imagesArray = [];
+
+    if (Array.isArray(images)) {
+      imagesArray = images;
+    } else if (typeof images === 'string' && images.trim()) {
+      try {
+        const parsed = JSON.parse(images);
+        imagesArray = Array.isArray(parsed) ? parsed : [];
+      } catch (error) {
+        imagesArray = [];
+      }
+    }
+
+    // Définir la première image comme image principale
+    const mainImage = imagesArray[0] || image || '';
+
+    // Préparer les badges
+    const badgesArray = Array.isArray(badges) ? badges : [];
+
+    // Insérer le produit dans PostgreSQL
+    const [product] = await sequelize.query(
+      `
+      INSERT INTO products (
+        name,
+        description,
+        price,
+        category_id,
+        stock,
+        image,
+        images,
+        badges,
+        created_at
+      )
+      VALUES (
+        :name,
+        :description,
+        :price,
+        :category_id,
+        :stock,
+        :image,
+        CAST(:images AS jsonb),
+        ARRAY(
+          SELECT jsonb_array_elements_text(CAST(:badges AS jsonb))
+        ),
+        NOW()
+      )
+      RETURNING *
+      `,
       {
         replacements: {
-          name:        name.trim(),
+          name: name.trim(),
           description: description || '',
-          price:       parseFloat(price) || 0,
-          category_id: parseInt(category_id) || null,
-          stock:       parseInt(stock) || 0,
-          image:       image || '',
-          badges:      badgesPg,
+          price: parseFloat(price) || 0,
+          category_id: category_id ? parseInt(category_id, 10) : null,
+          stock: parseInt(stock, 10) || 0,
+          image: mainImage,
+          images: JSON.stringify(imagesArray),
+          badges: JSON.stringify(badgesArray)
         },
-        type: QueryTypes.INSERT,
+        type: QueryTypes.SELECT
       }
     );
-    const product = Array.isArray(result) ? result[0] : result;
-    res.status(201).json(product);
-  } catch (err) {
-    console.error('POST /api/products:', err.message);
-    // Si une contrainte d'unicité existe au niveau SQL (idx_products_name_unique),
-    // on traduit l'erreur Postgres en message clair plutôt qu'un 500 générique.
-    if (err.message?.includes('idx_products_name_unique') || err.original?.code === '23505') {
-      return res.status(409).json({ error: `Un produit avec ce nom existe déjà.` });
-    }
-    res.status(500).json({ error: err.message });
+
+    // Retourner le produit ajouté
+    return res.status(201).json({
+      success: true,
+      message: 'Produit ajouté avec succès.',
+      product
+    });
+
+  } catch (error) {
+    console.error('Erreur lors de l’ajout du produit :', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Erreur lors de l’ajout du produit.',
+      error: error.message
+    });
   }
 });
 
-// ── PUT /api/products/:id ─────────────────────────────────────
+// ── PUT /api/products/:id ────────────────────────────────────
 router.put('/:id', async (req, res) => {
   try {
-    const { name, description, price, category_id, stock, image, badges } = req.body;
+    const { id } = req.params;
+
+    const {
+      name,
+      description,
+      price,
+      category_id,
+      stock,
+      image,
+      images,
+      badges
+    } = req.body;
 
     if (!name || !name.trim()) {
-      return res.status(400).json({ error: 'Le nom du produit est requis.' });
-    }
-
-    // ── Interdiction stricte des doublons de nom (hors ce produit lui-même) ──
-    if (await nameAlreadyExists(name, req.params.id)) {
-      return res.status(409).json({
-        error: `Un autre produit nommé "${name.trim()}" existe déjà. Choisissez un nom différent.`,
+      return res.status(400).json({
+        error: 'Le nom du produit est requis.'
       });
     }
 
-    const badgesArray = Array.isArray(badges) ? badges : [];
-    const badgesPg = badgesArray.length > 0
-      ? `{${badgesArray.map(b => `"${b}"`).join(',')}}`
-      : '{}';
+    // Vérifier les doublons sans prendre en compte le produit actuel
+    if (await nameAlreadyExists(name, id)) {
+      return res.status(409).json({
+        error: `Un produit nommé "${name.trim()}" existe déjà.`
+      });
+    }
 
-    await sequelize.query(
-      `UPDATE products
-       SET name        = :name,
-           description = :description,
-           price       = :price,
-           category_id = :category_id,
-           stock       = :stock,
-           image       = :image,
-           badges      = :badges
-       WHERE id = :id`,
+    // Préparer les images
+    let imagesArray = [];
+
+    if (Array.isArray(images)) {
+      imagesArray = images;
+    } else if (typeof images === 'string' && images.trim()) {
+      try {
+        const parsed = JSON.parse(images);
+        imagesArray = Array.isArray(parsed) ? parsed : [];
+      } catch {
+        imagesArray = [];
+      }
+    }
+
+    // L'image principale correspond à la première image
+    const mainImage = imagesArray[0] || image || '';
+
+    // Préparer les badges
+    const badgesArray = Array.isArray(badges) ? badges : [];
+
+    const [updatedProduct] = await sequelize.query(
+      `
+      UPDATE products
+      SET
+        name = :name,
+        description = :description,
+        price = :price,
+        category_id = :category_id,
+        image = :image,
+        images = CAST(:images AS jsonb),
+        badges = ARRAY(
+          SELECT jsonb_array_elements_text(CAST(:badges AS jsonb))
+        )
+      WHERE id = :id
+      RETURNING *
+      `,
       {
         replacements: {
-          id:          req.params.id,
-          name:        name.trim(),
+          id,
+          name: name.trim(),
           description: description || '',
-          price:       parseFloat(price) || 0,
-          category_id: parseInt(category_id) || null,
-          stock:       parseInt(stock) || 0,
-          image:       image || '',
-          badges:      badgesPg,
+          price: parseFloat(price) || 0,
+          category_id: category_id ? parseInt(category_id) : null,
+          image: mainImage,
+          images: JSON.stringify(imagesArray),
+          badges: JSON.stringify(badgesArray)
         },
-        type: QueryTypes.UPDATE,
+        type: QueryTypes.SELECT
       }
     );
 
-    const [updated] = await sequelize.query(
-      'SELECT * FROM products WHERE id = :id',
-      { replacements: { id: req.params.id }, type: QueryTypes.SELECT }
-    );
-    res.json(updated);
-  } catch (err) {
-    console.error('PUT /api/products:', err.message);
-    if (err.message?.includes('idx_products_name_unique') || err.original?.code === '23505') {
-      return res.status(409).json({ error: `Un produit avec ce nom existe déjà.` });
+    if (!updatedProduct) {
+      return res.status(404).json({
+        error: 'Produit introuvable.'
+      });
     }
-    res.status(500).json({ error: err.message });
+
+    res.json({
+      message: 'Produit modifié avec succès.',
+      product: updatedProduct
+    });
+
+  } catch (error) {
+    console.error('Erreur UPDATE produit:', error);
+
+    res.status(500).json({
+      error: error.message || 'Erreur lors de la modification du produit.'
+    });
   }
 });
+
 
 // ── DELETE /api/products/:id ──────────────────────────────────
 router.delete('/:id', async (req, res) => {

@@ -18,6 +18,7 @@ const C = {
 };
 
 const FIXED_PRICE_TND = 15;
+const DELIVERY_FEE_TND = 7;
 
 const safePrice = (_p) => FIXED_PRICE_TND;
 
@@ -33,9 +34,8 @@ const CartDrawer = () => {
   const navigate = useAppStore((s) => s.navigate);
 
   const safeSubtotal = cartItems.reduce((s, { qty }) => s + FIXED_PRICE_TND * qty, 0);
-  const safeShipping = safeSubtotal >= 35 ? 0 : 4.99;
+  const safeShipping = DELIVERY_FEE_TND;
   const safeTotal    = safeSubtotal + safeShipping;
-  const progress     = Math.min((safeSubtotal / 35) * 100, 100);
 
   return (
     <AnimatePresence>
@@ -232,45 +232,8 @@ const CartDrawer = () => {
                       <PriceRow label="Sous-total" value={`${safeSubtotal.toFixed(2)} TND`} />
                       <PriceRow
                         label="Livraison"
-                        value={safeShipping === 0 ? "Gratuite" : `${safeShipping.toFixed(2)} TND`}
-                        valueColor={safeShipping === 0 ? C.success : C.navy}
+                        value={`${safeShipping.toFixed(2)} TND`}
                       />
-
-                      {/* Barre progression livraison */}
-                      {safeShipping > 0 && (
-                        <div style={{ padding: "12px 14px", background: C.offwhite, borderRadius: 12, border: `1px solid ${C.lavender}` }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                            <span style={{ fontSize: 11, color: C.muted, fontFamily: "'Rubik', sans-serif" }}>
-                              Livraison gratuite dès 35 TND
-                            </span>
-                            <span style={{ fontSize: 11, fontWeight: 700, color: C.magenta, fontFamily: "'Rubik', sans-serif" }}>
-                              {progress.toFixed(0)}%
-                            </span>
-                          </div>
-                          <div style={{
-                            height: 5, borderRadius: 10,
-                            background: C.lavender, overflow: "hidden",
-                          }}>
-                            <motion.div
-                              initial={{ width: 0 }}
-                              animate={{ width: `${progress}%` }}
-                              transition={{ duration: 0.8, ease: "easeOut" }}
-                              style={{
-                                height: "100%",
-                                background: `linear-gradient(90deg, ${C.magenta}, ${C.rose})`,
-                                borderRadius: 10,
-                              }}
-                            />
-                          </div>
-                          <p style={{
-                            fontSize: 11, color: C.muted,
-                            fontFamily: "'Rubik', sans-serif",
-                            margin: "6px 0 0",
-                          }}>
-                            Encore {Math.max(0, 35 - safeSubtotal).toFixed(2)} TND pour la livraison gratuite
-                          </p>
-                        </div>
-                      )}
 
                       <div style={{ height: 1, background: C.lavender }} />
 

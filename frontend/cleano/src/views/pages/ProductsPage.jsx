@@ -7,6 +7,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useProductsController } from "../../controllers/useProductsController";
 import { useFavoritesController } from "../../controllers/useFavoritesController";
 import useAppStore from "../../store/useAppStore";
+import FloatingBottle from "../../components/FloatingBottle";
+import { isShop } from "../../lib/shop";
 
 const C = {
   navy:      "#272F67",
@@ -27,6 +29,8 @@ const API_URL =
 // Table de correspondance name → couleur/badge
 // Basée sur les données réelles de la DB
 const PRODUCT_STYLE_MAP = {
+  "liquide vaisselle":        { color:"#EAB308", badge:"Jaune" },
+  "sol & surface":            { color:"#1B2559", badge:"Bleu marine" },
   "anti-calcaire":            { color:"#1a1a1a", badge:"Noir"  },
   "nettoyant vitres":         { color:"#4fc3f7", badge:"Bleu"  },
   "super dégraissant":        { color:"#f9a825", badge:"Jaune" },
@@ -94,9 +98,9 @@ const MOBILE_CSS = `
     .banner-text h1 { font-size: 28px !important; left: 0 !important; top: 0 !important; position: relative !important; text-align: center !important; transform: none !important; margin-bottom: 6px !important; }
     .banner-text p  { font-size: 11px !important; left: 0 !important; top: 0 !important; position: relative !important; max-width: 85% !important; text-align: center !important; transform: none !important; }
     .banner-bar     { left: 0 !important; top: 0 !important; position: relative !important; width: 140px !important; margin-top: 8px !important; margin-left: auto !important; margin-right: auto !important; transform: none !important; }
-    .banner-img     { display: block !important; order: 2 !important; width: min(180px, 44vw) !important; flex-shrink: 0 !important; align-self: flex-end !important; margin-right: 0 !important; margin-bottom: 0 !important; }
+    .banner-img     { display: block !important; order: 2 !important; width: min(180px, 44vw) !important; height: 220px !important; flex-shrink: 0 !important; align-self: flex-end !important; margin-right: 0 !important; margin-bottom: 0 !important; }
     .banner-arrow   { bottom: -28px !important; top: auto !important; left: 50% !important; transform: translateX(-50%) !important; }
-.products-grid  { grid-template-columns: repeat(2, 1fr) !important; gap: 12px !important; grid-auto-rows: 1fr !important; }
+    .products-grid  { grid-template-columns: repeat(2, 1fr) !important; gap: 12px !important; grid-auto-rows: 1fr !important; }
   }
   @media (min-width: 641px) and (max-width: 1023px) {
     .products-grid { grid-template-columns: repeat(3, 1fr) !important; }
@@ -185,56 +189,72 @@ const ProductCard = ({ product, onSelect, onBuyNow, isFavorite, onToggleFavorite
         onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}
         onError={e => { e.target.src = "/product-vitres.png"; }}
       />
+      {/* Prix : boutique uniquement */}
+      {isShop && product.price > 0 && (
+        <div style={{
+          position:"absolute", bottom:10, right:10,
+          background:`linear-gradient(135deg, ${product.color}, ${product.color}cc)`, color:"#fff",
+          fontSize:13, fontWeight:800, padding:"6px 12px", borderRadius:14,
+          boxShadow:`0 6px 18px ${product.color}55`,
+          fontFamily:"'Poppins', sans-serif", whiteSpace:"nowrap",
+        }}>
+          {product.price.toFixed(3)} DT
+        </div>
+      )}
     </div>
-{/* Infos — occupe tout l'espace restant, bouton toujours en bas */}
-<div className="product-card-inner" style={{ padding:"16px 18px 18px", flex:1, display:"flex", flexDirection:"column" }}>
-  <p className="product-card-sub" style={{
-    fontSize:"clamp(9px, 2.8vw, 11px)",
-    fontWeight:600, color:product.color, fontFamily:"'Rubik', sans-serif",
-    margin:0, marginBottom:4, letterSpacing:".04em", textTransform:"uppercase",
-  }}>
-    {product.subtitle}
-  </p>
-  <h3 className="product-card-name" style={{
-    fontSize:"clamp(13px, 4vw, 16px)",
-    fontWeight:800, color:C.navy, fontFamily:"'Raleway', sans-serif",
-    margin:0, marginBottom:4, lineHeight:1.2,
-  }}>
-    {product.name}
-  </h3>
-  {product.desc && (
-    <p style={{
-      fontSize:"clamp(10px, 3vw, 12px)",
-      color:"rgba(39,47,103,0.5)", fontFamily:"'Rubik', sans-serif",
-      margin:0, marginBottom:14, direction:"rtl",
-    }}>
-      {product.desc}
-    </p>
-  )}
-  <motion.button
-    whileHover={{ scale: 1.04, filter: "brightness(1.08)" }}
-    whileTap={{ scale: 0.96 }}
-    onClick={(e) => { e.stopPropagation(); onBuyNow && onBuyNow(product); }}
-    style={{
-      width:"100%",
-      background:`linear-gradient(135deg, ${product.color}, ${product.color}bb)`,
-      color:"#fff",
-      border:"none",
-      borderRadius:12,
-      padding:"clamp(8px, 6.5vw, 10px) 0",
-      fontSize:"clamp(8px, 5vw, 12px)",
-      fontWeight:700,
-      fontFamily:"'Poppins', sans-serif",
-      cursor:"pointer",
-      boxShadow:`0 4px 14px ${product.color}44`,
-      letterSpacing:".02em",
-      marginTop:"auto",
-      whiteSpace:"nowrap",
-    }}
-  >
-    Acheter maintenant
-  </motion.button>
-</div>
+
+    {/* Infos — occupe tout l'espace restant, bouton toujours en bas */}
+    <div className="product-card-inner" style={{ padding:"16px 18px 18px", flex:1, display:"flex", flexDirection:"column" }}>
+      <p className="product-card-sub" style={{
+        fontSize:"clamp(9px, 2.8vw, 11px)",
+        fontWeight:600, color:product.color, fontFamily:"'Rubik', sans-serif",
+        margin:0, marginBottom:4, letterSpacing:".04em", textTransform:"uppercase",
+      }}>
+        {product.subtitle}
+      </p>
+      <h3 className="product-card-name" style={{
+        fontSize:"clamp(13px, 4vw, 16px)",
+        fontWeight:800, color:C.navy, fontFamily:"'Raleway', sans-serif",
+        margin:0, marginBottom:4, lineHeight:1.2,
+      }}>
+        {product.name}
+      </h3>
+      {product.desc && (
+        <p style={{
+          fontSize:"clamp(10px, 3vw, 12px)",
+          color:"rgba(39,47,103,0.5)", fontFamily:"'Rubik', sans-serif",
+          margin:0, marginBottom:14, direction:"rtl",
+        }}>
+          {product.desc}
+        </p>
+      )}
+      {/* Achat : boutique uniquement */}
+      {isShop && (
+        <motion.button
+          whileHover={{ scale: 1.04, filter: "brightness(1.08)" }}
+          whileTap={{ scale: 0.96 }}
+          onClick={(e) => { e.stopPropagation(); onBuyNow && onBuyNow(product); }}
+          style={{
+            width:"100%",
+            background:`linear-gradient(135deg, ${product.color}, ${product.color}bb)`,
+            color:"#fff",
+            border:"none",
+            borderRadius:12,
+            padding:"clamp(8px, 6.5vw, 10px) 0",
+            fontSize:"clamp(8px, 5vw, 12px)",
+            fontWeight:700,
+            fontFamily:"'Poppins', sans-serif",
+            cursor:"pointer",
+            boxShadow:`0 4px 14px ${product.color}44`,
+            letterSpacing:".02em",
+            marginTop:"auto",
+            whiteSpace:"nowrap",
+          }}
+        >
+          Acheter maintenant
+        </motion.button>
+      )}
+    </div>
   </motion.div>
 );
 
@@ -248,24 +268,60 @@ const PageBanner = () => {
         <div style={{ position:"absolute", right:-80, top:-80, width:380, height:380, borderRadius:"50%", background:`radial-gradient(circle, ${C.magenta}66 0%, transparent 70%)`, zIndex:1, filter:"blur(50px)", pointerEvents:"none" }} />
         <div style={{ position:"absolute", left:-60, bottom:-60, width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle, rgba(80,120,255,0.45) 0%, transparent 70%)", zIndex:1, filter:"blur(40px)", pointerEvents:"none" }} />
         <div style={{ position:"absolute", inset:0, top:"65px", backgroundImage:"url('/tissus.png')", backgroundSize:"cover", backgroundPosition:"center center", zIndex:2, opacity:1 }} />
+
+        {/* Logo devant tissus.png */}
+        <img
+          src="/khalik cleano1.png"
+          alt="Khalik Cleano"
+          className="banner-logo"
+          style={{
+            position:"absolute",
+            top:"80px",
+            right:"32%",
+            width:"clamp(260px, 12vw, 480px)",
+            height:"auto",
+            zIndex:3,
+            pointerEvents:"none",
+            filter:"drop-shadow(0 4px 16px rgba(0,0,0,0.15))",
+          }}
+        />
         <div style={{ position:"absolute", bottom:0, left:0, right:0, height:90, background:`linear-gradient(to bottom, transparent, ${C.offwhite})`, zIndex:3, pointerEvents:"none" }} />
       </div>
       <div className="banner-inner" style={{ position:"absolute", inset:0, zIndex:4, display:"flex", alignItems:"center", justifyContent:"space-between", paddingTop:72, paddingLeft:"6%", paddingRight:"2%" }}>
         <motion.div className="banner-text" initial={{ opacity:0, x:-40 }} animate={{ opacity:1, x:0 }} transition={{ delay:0.2, duration:0.7, ease:[.22,.61,.36,1] }}
           style={{ maxWidth:420, flex:"0 0 auto", display:"flex", flexDirection:"column", alignItems:"center" }}>
-          <h1 style={{ fontFamily:"'Raleway', system-ui, sans-serif", fontSize:"clamp(36px, 5vw, 62px)", fontWeight:900, lineHeight:1.2, letterSpacing:"-.03em", margin:0, marginBottom:16, color:"#115df5", position:"relative", left:"22.5rem", top:"9rem", textShadow:"0 4px 24px rgba(0,0,0,0.18)", textAlign:"center", display:"block", width:"100%" }}>
-            Nos<br />
-            <span style={{ background:`linear-gradient(90deg, #1965fc 0%, ${C.rose} 60%, ${C.magenta} 100%)`, WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent", backgroundClip:"text" }}>Produits</span>
-          </h1>
-          <p style={{ position:"relative", left:"22.5rem", top:"9rem", fontFamily:"'Rubik', system-ui, sans-serif", fontSize:15, color:"rgb(217, 56, 131)", margin:0, lineHeight:1.6, maxWidth:500 }}>
-            Des solutions professionnelles pour chaque surface
-          </p>
-          <motion.div className="banner-bar" initial={{ scaleX:0 }} animate={{ scaleX:1 }} transition={{ delay:0.6, duration:0.6, ease:"easeOut" }}
-            style={{ position:"relative", left:"22rem", top:"8rem", marginTop:22, height:3, width:350, borderRadius:10, background:`linear-gradient(90deg, #1965fc, ${C.rose}, transparent)`, transformOrigin:"left" }} />
+          <div style={{ position:"relative", top:"120px", left:"-110%" }}>
+            <h1 style={{ fontFamily:"'Raleway', system-ui, sans-serif", fontSize:"clamp(36px, 5vw, 62px)", fontWeight:900, lineHeight:1.2, letterSpacing:"-.03em", margin:0, marginBottom:16, color:"#115df5", position:"relative", left:"22.5rem", top:"9rem", textShadow:"0 4px 24px rgba(0,0,0,0.18)", textAlign:"center", display:"block", width:"100%" }}>
+              Nos
+              <span style={{ background:`linear-gradient(90deg, #1965fc 0%, ${C.rose} 60%, ${C.magenta} 100%)`, WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent", backgroundClip:"text", paddingLeft:"5%" }}>Produits</span>
+            </h1>
+
+            <motion.div className="banner-bar" initial={{ scaleX:0 }} animate={{ scaleX:1 }} transition={{ delay:0.6, duration:0.6, ease:"easeOut" }}
+              style={{ position:"relative", left:"22rem", top:"8rem", marginTop:22, height:3, width:350, borderRadius:10,
+                background:`linear-gradient(90deg, #1965fc, ${C.rose}, transparent)`, transformOrigin:"left" }} />
+          </div>
         </motion.div>
-        <motion.img className="banner-img" src="/product-vitres.png" alt="Produit Cleano"
+        <img
+          src="/khalik cleano.png"
+          alt="Khalik Cleano"
+          className="banner-logo"
+          style={{
+            position:"absolute",
+            top:"490px",
+            right:"48%",
+            width:"clamp(260px, 12vw, 480px)",
+            height:"auto",
+            zIndex:3,
+            pointerEvents:"none",
+            filter:"drop-shadow(0 4px 16px rgba(0,0,0,0.15))",
+          }}
+        />
+        <motion.div className="banner-img"
           initial={{ opacity:0, y:50, scale:0.9 }} animate={{ opacity:1, y:0, scale:1 }} transition={{ delay:0.3, duration:0.8, ease:[.22,.61,.36,1] }}
-          style={{ width:"min(480px, 44vw)", objectFit:"contain", filter:"drop-shadow(0 32px 60px rgba(39,47,103,0.25))", flexShrink:0, marginRight:"2%" }} />
+          style={{ position:"relative", width:"min(480px, 44vw)", height:"min(560px, 70%)", flexShrink:0, marginRight:"2%" }}>
+          {/* size : 1 = taille d'origine ; augmentez (1.4, 1.5…) pour agrandir. S'adapte à l'écran. */}
+          <FloatingBottle src="/models/scenee.glb" size={1.3} />
+        </motion.div>
       </div>
       <motion.div className="banner-arrow" animate={{ y:[0,10,0] }} transition={{ duration:1.6, repeat:Infinity, ease:"easeInOut" }}
         onClick={() => window.scrollBy({ top:500, behavior:"smooth" })}
@@ -320,9 +376,10 @@ const ProductsPage = () => {
     p.subtitle.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  // Tri par prix : boutique uniquement
   const sorted = [...filtered];
-  if (sortBy === "price-asc")  sorted.sort((a, b) => a.price - b.price);
-  if (sortBy === "price-desc") sorted.sort((a, b) => b.price - a.price);
+  if (isShop && sortBy === "price-asc")  sorted.sort((a, b) => a.price - b.price);
+  if (isShop && sortBy === "price-desc") sorted.sort((a, b) => b.price - a.price);
 
   // "Acheter maintenant" : ajoute le produit au panier puis redirige vers le formulaire de commande
   const handleBuyNow = (product) => {
@@ -389,8 +446,8 @@ const ProductsPage = () => {
               <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}
                 style={{ padding:"10px 36px 10px 14px", border:`1.5px solid ${C.lavender}`, borderRadius:10, fontFamily:"'Rubik', sans-serif", fontSize:14, cursor:"pointer", background:"rgba(255,255,255,0.95)", color:C.navy, appearance:"none", outline:"none" }}>
                 <option value="default">Trier par défaut</option>
-                <option value="price-asc">Prix croissant</option>
-                <option value="price-desc">Prix décroissant</option>
+                {isShop && <option value="price-asc">Prix croissant</option>}
+                {isShop && <option value="price-desc">Prix décroissant</option>}
               </select>
               <svg style={{ position:"absolute", right:12, top:"50%", transform:"translateY(-50%)", pointerEvents:"none", opacity:0.5 }} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.navy} strokeWidth="2.5">
                 <path d="m6 9 6 6 6-6"/>

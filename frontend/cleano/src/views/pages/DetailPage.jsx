@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useCartController }      from "../../controllers/useCartController";
 import { useFavoritesController } from "../../controllers/useFavoritesController";
 import useAppStore from "../../store/useAppStore";
+import { isShop, FRAIS_LIVRAISON } from "../../lib/shop";
 
 const C = {
   navy:      "#272F67",
@@ -19,8 +20,13 @@ const C = {
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
+// Nombre de pièces par carton (utilisé si la base ne le précise pas)
+const PIECES_PAR_CARTON = 12; // ⚠️ à adapter
+
 // ── Même table de styles que ProductsPage ────────────────────
 const PRODUCT_STYLE_MAP = {
+  "liquide vaisselle":        { color:"#EAB308", badge:"Jaune" },
+  "sol & surface":            { color:"#1B2559", badge:"Bleu marine" },
   "anti-calcaire":             { color:"#1a1a1a", badge:"Noir"  },
   "nettoyant vitres":          { color:"#4fc3f7", badge:"Bleu"  },
   "super dégraissant":         { color:"#f9a825", badge:"Jaune" },
@@ -58,6 +64,17 @@ const extractSubtitle = (text, fallback) => {
   return noAr.split(".")[0]?.trim() || fallback;
 };
 
+// Galerie : image principale + 3 images supplémentaires (colonne `images` JSON/array)
+const buildGallery = (p, idx) => {
+  let extra = p.images;
+  if (typeof extra === "string") {
+    try { extra = JSON.parse(extra); } catch { extra = []; }
+  }
+  const main = p.image || `/image0000${(idx % 5) + 1}.png`;
+  const list = [main, ...(Array.isArray(extra) ? extra : [])].filter(Boolean);
+  return [...new Set(list)].slice(0, 4); // grande image + 3 images
+};
+
 // Mapper produit DB → format complet pour DetailPage
 const mapDbProduct = (p, idx) => {
   const { color, badge } = resolveStyle(p.name, idx);
@@ -71,10 +88,12 @@ const mapDbProduct = (p, idx) => {
     desc:        extractArabic(p.description),
     description: fullDesc || p.description || "",
     img:         p.image || `/image0000${(idx % 5) + 1}.png`,
+    images:      buildGallery(p, idx),
     color,
     badge,
     price:       parseFloat(p.price) || 0,
     stock:       p.stock ?? null,
+    perCarton:   parseInt(p.pieces_par_carton, 10) || PIECES_PAR_CARTON,
     // Pas de colonnes "features"/"rating"/"reviews" en DB pour l'instant :
     // on utilise les badges comme liste de points forts par défaut.
     features:    Array.isArray(p.badges) ? p.badges : (p.features ?? []),
@@ -195,8 +214,13 @@ const DetailPage = () => {
   // Plus de fallback statique : les données viennent uniquement de la DB
   const [allProducts, setAllProducts] = useState([]);
   const [loading,     setLoading]     = useState(true);
-  const [qty,   setQty]   = useState(1);
+  const [qty,   setQty]   = useState(isShop ? 1 : 0); // pièces
+  const [cartons, setCartons] = useState(1);           // site vitrine
   const [added, setAdded] = useState(false);
+  const [imgIdx, setImgIdx] = useState(0);
+
+  // Revenir à la 1re image quand on change de produit
+  useEffect(() => { setImgIdx(0); setQty(isShop ? 1 : 0); setCartons(1); }, [selectedProductId]);
 
   // Charger les produits depuis la DB (même logique que ProductsPage)
   useEffect(() => {
@@ -219,9 +243,12 @@ const DetailPage = () => {
 
   const product = allProducts.find(p => p.id === Number(selectedProductId));
 
+  // Hors boutique : cartons + pièces. Dans la boutique : pièces seules.
+  const totalPieces = isShop ? qty : cartons * (product?.perCarton ?? 0) + qty;
+
   const handleAdd = () => {
-    if (!product) return;
-    handleAddToCart(product, qty);
+    if (!product || totalPieces < 1) return;
+    handleAddToCart(product, totalPieces);
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
   };
@@ -267,12 +294,6 @@ const DetailPage = () => {
   const discountPct = product.originalPrice > product.price
     ? Math.round((1 - product.price / product.originalPrice) * 100) : null;
 
-  const TRUST = [
-    { label: "Livraison 24-48h",  d: "M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8" },
-    { label: "Retours gratuits",   d: "M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" },
-    { label: "Paiement sécurisé", d: "M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" },
-  ];
-
   return (
     <div className="page-enter detail-section" style={{
       minHeight:"100vh",
@@ -289,12 +310,7 @@ const DetailPage = () => {
       position:"relative", overflow:"hidden",
     }}>
 
-      {/* Déco gauche */}
-      <motion.img className="deco-left" src="/1.png" alt=""
-        initial={{ opacity:0, x:-80 }} animate={{ opacity:0.90, x:0 }}
-        transition={{ delay:0.3, duration:0.8, ease:[.22,.61,.36,1] }}
-        style={{ position:"absolute", left:"80%", bottom:0, width:320, height:"auto", pointerEvents:"none", zIndex:2, filter:`drop-shadow(0 12px 32px ${product.color}66)` }}
-      />
+
 
       <div className="container" style={{ padding:"32px 24px 60px", position:"relative", zIndex:1 }}>
 
@@ -334,13 +350,34 @@ const DetailPage = () => {
                 radial-gradient(ellipse 85% 70% at 100% 100%, ${product.color}66 0%, transparent 58%),
                 radial-gradient(ellipse 65% 55% at 50%  50%,  rgba(255,255,255,0.75) 0%, transparent 55%)
               `, pointerEvents:"none" }}/>
-              <motion.img src={product.img} alt={product.name}
-                initial={{ scale:0.9, opacity:0 }} animate={{ scale:1, opacity:1 }}
+              <motion.img key={product.images[imgIdx] || product.img}
+                src={product.images[imgIdx] || product.img} alt={product.name}
+                initial={{ scale:0.94, opacity:0 }} animate={{ scale:1, opacity:1 }}
                 transition={{ delay:0.2, duration:0.6 }}
                 style={{ position:"relative", zIndex:1, width:"75%", height:"75%", objectFit:"contain", filter:"drop-shadow(0 12px 32px rgba(0,0,0,0.20))" }}
                 onError={e => { e.target.src = "/product-vitres.png"; }}
               />
             </div>
+
+            {/* Miniatures : image principale + 3 images */}
+            {product.images.length > 1 && (
+              <div style={{ display:"flex", gap:12, marginTop:14, justifyContent:"center" }}>
+                {product.images.map((src, i) => (
+                  <motion.button key={src + i} onClick={() => setImgIdx(i)}
+                    whileHover={{ y:-3 }} whileTap={{ scale:0.95 }}
+                    aria-label={`Image ${i + 1}`} aria-pressed={i === imgIdx}
+                    style={{
+                      width:"min(76px, 19vw)", aspectRatio:"1", padding:6, borderRadius:14, cursor:"pointer", background:"rgba(255,255,255,0.85)",
+                      border:`2px solid ${i === imgIdx ? product.color : "rgba(255,255,255,0.8)"}`,
+                      boxShadow: i === imgIdx ? `0 6px 18px ${product.color}44` : "0 2px 8px rgba(0,0,0,0.08)",
+                      opacity: i === imgIdx ? 1 : 0.75, transition:"all .2s ease",
+                    }}>
+                    <img src={src} alt="" style={{ width:"100%", height:"100%", objectFit:"contain" }}
+                      onError={e => { e.target.src = "/product-vitres.png"; }} />
+                  </motion.button>
+                ))}
+              </div>
+            )}
             {product.badge && (
               <div style={{ position:"absolute", top:16, right:16, background:product.color, color:"#fff", fontSize:11, fontWeight:700, padding:"4px 12px", borderRadius:20, fontFamily:"'Rubik', sans-serif", boxShadow:`0 2px 8px ${product.color}55`, zIndex:2 }}>
                 {product.badge}
@@ -382,7 +419,8 @@ const DetailPage = () => {
               )}
             </div>
 
-            {product.price > 0 && (
+            {/* Prix : boutique uniquement */}
+            {isShop && product.price > 0 && (
               <div style={{ display:"flex", alignItems:"baseline", gap:14, flexWrap:"wrap" }}>
                 <span className="detail-price" style={{ fontSize:36, fontWeight:900, color:C.navy, fontFamily:"'Raleway', sans-serif" }}>
                   {product.price.toFixed(2)} TND
@@ -397,6 +435,14 @@ const DetailPage = () => {
                     </span>
                   </>
                 )}
+              </div>
+            )}
+
+            {/* Livraison et total : boutique uniquement */}
+            {isShop && product.price > 0 && (
+              <div style={{ fontSize:14, fontFamily:"'Rubik', sans-serif", color:C.navy, lineHeight:1.8 }}>
+                <div>Livraison : <strong>{FRAIS_LIVRAISON.toFixed(2)} TND</strong></div>
+                <div>Total avec livraison : <strong>{(product.price * qty + FRAIS_LIVRAISON).toFixed(2)} TND</strong></div>
               </div>
             )}
 
@@ -420,9 +466,24 @@ const DetailPage = () => {
             <div style={{ height:2, borderRadius:4, background:`linear-gradient(90deg, ${product.color}, transparent)` }} />
 
             {/* Actions */}
-            <div className="detail-actions" style={{ display:"flex", gap:12, alignItems:"center" }}>
+            <div className="detail-actions" style={{ display:"flex", flexWrap:"wrap", gap:12, alignItems:"center" }}>
+              {/* Cartons : site sans ecommerce uniquement */}
+              {!isShop && (
+                <label style={{ display:"flex", alignItems:"center", gap:8, height:46, padding:"0 12px", border:`1.5px solid ${C.lavender}`, borderRadius:12, background:"rgba(255,255,255,0.9)", fontSize:14, fontWeight:700, fontFamily:"'Poppins', sans-serif", color:C.navy }}>
+                  Carton
+                  <select value={cartons} onChange={(e) => setCartons(Number(e.target.value))}
+                    style={{ border:"none", background:"transparent", fontSize:16, fontWeight:800, fontFamily:"'Raleway', sans-serif", color:C.navy, cursor:"pointer" }}>
+                    {Array.from({ length:100 }, (_, i) => i + 1).map(n => (
+                      <option key={n} value={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              {/* Pièces */}
+              {!isShop && <span style={{ fontSize:14, fontWeight:700, fontFamily:"'Poppins', sans-serif", color:C.navy }}>Pièce</span>}
               <div style={{ display:"flex", alignItems:"center", border:`1.5px solid ${C.lavender}`, borderRadius:12, overflow:"hidden", background:"rgba(255,255,255,0.9)" }}>
-                <button className="qty-btn" onClick={() => setQty(Math.max(1, qty - 1))}
+                <button className="qty-btn" onClick={() => setQty(Math.max(isShop ? 1 : 0, qty - 1))}
                   style={{ width:42, height:46, background:"transparent", border:"none", cursor:"pointer", fontSize:22, color:C.navy, fontWeight:700, display:"flex", alignItems:"center", justifyContent:"center" }}>−</button>
                 <span style={{ width:44, textAlign:"center", fontWeight:800, fontSize:16, fontFamily:"'Raleway', sans-serif", color:C.navy }}>{qty}</span>
                 <button className="qty-btn" onClick={() => setQty(qty + 1)}
@@ -431,6 +492,7 @@ const DetailPage = () => {
 
               <motion.button whileHover={{ scale:1.03, filter:"brightness(1.08)" }} whileTap={{ scale:0.96 }}
                 onClick={handleAdd}
+                disabled={totalPieces < 1}
                 style={{ flex:1, background:added ? "linear-gradient(135deg, #16a34a, #22c55e)" : `linear-gradient(135deg, ${product.color}, ${product.color}bb)`, color:"#fff", border:"none", borderRadius:12, padding:"13px 20px", fontSize:14, fontWeight:700, fontFamily:"'Poppins', sans-serif", cursor:"pointer", boxShadow:`0 4px 16px ${product.color}44`, transition:"background .3s ease", display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}>
                 <AnimatePresence mode="wait">
                   {added ? (
@@ -447,17 +509,21 @@ const DetailPage = () => {
                 </AnimatePresence>
               </motion.button>
 
-              <motion.button whileHover={{ scale:1.03, filter:"brightness(1.08)" }} whileTap={{ scale:0.96 }}
-                onClick={handleBuyNow}
-                style={{ background:`linear-gradient(135deg, ${C.magenta}, ${C.rose})`, color:"#fff", border:"none", borderRadius:12, padding:"13px 24px", fontSize:14, fontWeight:700, fontFamily:"'Poppins', sans-serif", cursor:"pointer", boxShadow:`0 4px 16px ${C.magenta}44`, display:"flex", alignItems:"center", justifyContent:"center", gap:8, whiteSpace:"nowrap" }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
-                  <line x1="3" y1="6" x2="21" y2="6"/>
-                  <path d="M16 10a4 4 0 0 1-8 0"/>
-                </svg>
-                Acheter
-              </motion.button>
+              {/* Achat direct : boutique uniquement */}
+              {isShop && (
+                  <motion.button whileHover={{ scale:1.03, filter:"brightness(1.08)" }} whileTap={{ scale:0.96 }}
+                    onClick={handleBuyNow}
+                    style={{ background:`linear-gradient(135deg, ${C.magenta}, ${C.rose})`, color:"#fff", border:"none", borderRadius:12, padding:"13px 24px", fontSize:14, fontWeight:700, fontFamily:"'Poppins', sans-serif", cursor:"pointer", boxShadow:`0 4px 16px ${C.magenta}44`, display:"flex", alignItems:"center", justifyContent:"center", gap:8, whiteSpace:"nowrap" }}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                      <line x1="3" y1="6" x2="21" y2="6"/>
+                      <path d="M16 10a4 4 0 0 1-8 0"/>
+                    </svg>
+                    Acheter
+                  </motion.button>
+              )}
 
+              {/* Favori : toujours visible */}
               <motion.button whileHover={{ scale:1.08 }} whileTap={{ scale:0.92 }}
                 onClick={() => handleToggle(product)}
                 style={{ width:48, height:48, borderRadius:12, border:`1.5px solid ${isFavorite(product.id) ? C.magenta : C.lavender}`, background:isFavorite(product.id) ? `${C.magenta}12` : "rgba(255,255,255,0.9)", cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, transition:"all .2s ease" }}>
@@ -465,16 +531,25 @@ const DetailPage = () => {
               </motion.button>
             </div>
 
-            <div style={{ display:"flex", gap:16, flexWrap:"wrap", paddingTop:12, borderTop:`1px solid ${C.lavender}` }}>
-              {TRUST.map(t => (
-                <span key={t.label} style={{ display:"flex", alignItems:"center", gap:5, fontSize:12, color:`${C.navy}99`, fontFamily:"'Rubik', sans-serif", fontWeight:500 }}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={C.magenta} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d={t.d}/>
-                  </svg>
-                  {t.label}
-                </span>
-              ))}
-            </div>
+            {!isShop && (
+              <p style={{ margin:0, fontSize:13, fontFamily:"'Rubik', sans-serif", color:C.navy }}>
+                Total : <strong>{totalPieces}</strong> pièce{totalPieces > 1 ? "s" : ""} (1 carton = {product.perCarton} pièces)
+              </p>
+            )}
+
+            {/* Livraison, retours, paiement : boutique uniquement */}
+            {isShop && (
+              <div style={{ display:"flex", gap:16, flexWrap:"wrap", paddingTop:12, borderTop:`1px solid ${C.lavender}` }}>
+                {TRUST.map(t => (
+                  <span key={t.label} style={{ display:"flex", alignItems:"center", gap:5, fontSize:12, color:`${C.navy}99`, fontFamily:"'Rubik', sans-serif", fontWeight:500 }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={C.magenta} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d={t.d}/>
+                    </svg>
+                    {t.label}
+                  </span>
+                ))}
+              </div>
+            )}
           </motion.div>
         </div>
 

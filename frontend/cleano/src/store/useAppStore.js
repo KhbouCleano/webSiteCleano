@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { addToCart, removeFromCart, updateQty } from "../models/Cart";
+import { isShop } from "../lib/shop";
 
 const PAGE_URLS = {
   home:              "/",
@@ -45,6 +46,7 @@ const URL_PAGES = {
   "/admin/commandes":   "admin-commandes",
   "/admin/colis":       "admin-colis",
   "/admin/historique":  "admin-historique",
+  "/admin/stock-historique": "admin-stock-historique",
 };
 
 const useAppStore = create(
@@ -60,27 +62,26 @@ const useAppStore = create(
         set({ page, selectedProductId: productId });
         const url = PAGE_URLS[page] ?? "/";
         const needsId = (page === "detail" || page === "checkout") && productId;
-        const fullUrl = needsId ? `${url}/${productId}` : url;
-        window.history.pushState({}, "", fullUrl);
+        const path = needsId ? `${url}/${productId}` : url;
+        // Dans la boutique, on garde le préfixe /ecommerce
+        window.history.pushState({}, "", isShop ? `/ecommerce${path}` : path);
       },
 
       setPageFromUrl: (pathname) => {
-        if (pathname.startsWith("/product/")) {
-          const id = pathname.split("/")[2];
-          set({ page: "detail", selectedProductId: id });
-          return;
-        }
-        // ✅ Reconnaît /checkout/:id et restaure le produit sélectionné
-        // (utile en cas de rafraîchissement de page ou d'accès direct au lien)
-        if (pathname.startsWith("/checkout/")) {
-          const id = pathname.split("/")[2];
-          set({ page: "checkout", selectedProductId: id });
-          return;
-        }
-        const page = URL_PAGES[pathname] ?? "home";
-        set({ page });
-      },
+        // Retire le préfixe /ecommerce et le "/" final
+        const path =
+          pathname.replace(/^\/ecommerce(?=\/|$)/, "").replace(/\/+$/, "") || "/";
 
+        if (path.startsWith("/product/")) {
+          set({ page: "detail", selectedProductId: path.split("/")[2] });
+          return;
+        }
+        if (path.startsWith("/checkout/")) {
+          set({ page: "checkout", selectedProductId: path.split("/")[2] });
+          return;
+        }
+        set({ page: URL_PAGES[path] ?? "home" });
+      },
       // ── Auth ─────────────────────────────────────────────
       user: null,
       authModal: false,
@@ -110,13 +111,25 @@ const useAppStore = create(
       clearCart: () => set({ cartItems: [] }),
 
       // ── Favorites ────────────────────────────────────────
-      favorites: [],
-      toggleFavorite: (productId) =>
-        set((s) => ({
-          favorites: (s.favorites || []).includes(productId)
-            ? (s.favorites || []).filter((id) => id !== productId)
-            : [...(s.favorites || []), productId],
-        })),
+      favorites: [],      // les id
+      favoriteItems: {},  // les produits complets, rangés par id
+      toggleFavorite: (product) =>
+        set((s) => {
+          const id = product.id ?? product._id;
+          const current = s.favorites || [];
+          const exists = current.some((f) => String(f) === String(id));
+          const items = { ...s.favoriteItems };
+
+          if (exists) delete items[id];
+          else items[id] = { ...product, id };
+
+          return {
+            favorites: exists
+              ? current.filter((f) => String(f) !== String(id))
+              : [...current, id],
+            favoriteItems: items,
+          };
+        }),
 
       // ── Tracking ─────────────────────────────────────────
       trackingNumber: null,
@@ -167,6 +180,7 @@ const useAppStore = create(
       partialize: (state) => ({
         cartItems:     state.cartItems || [],
         favorites:     state.favorites || [],
+        favoriteItems: state.favoriteItems || {},
         user:          state.user || null,
         notifications: state.notifications || [],
       }),

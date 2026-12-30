@@ -21,7 +21,7 @@ app.use(compression());
 app.use(morgan('dev'));
 app.use(cors({
   origin: [
-    'http://localhost:5173',
+    'http://localhost:5174',
     'http://localhost:3000',
     'http://192.168.1.155:5173',
     'http://192.168.1.158:5173',
@@ -41,7 +41,8 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 // appels du front, ou si un autre serveur/process répond à sa place.
 // ⚠️ À retirer une fois le problème d'IP/serveur résolu.
 // ══════════════════════════════════════════════════════════════
-app.use((req, res, next) => {
+app.use((req, res, next) =>
+{
   console.log(`📥 [PID ${process.pid}] ${req.method} ${req.originalUrl}  ←  from ${req.ip}`);
   next();
 });

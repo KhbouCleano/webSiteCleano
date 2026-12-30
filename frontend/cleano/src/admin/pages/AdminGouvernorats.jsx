@@ -159,7 +159,8 @@ export default function AdminGouvernorats() {
       )}
 
       {/* Modal — ajout */}
-      <AdminModal open={addOpen} onClose={() => { setAddOpen(false); setAddError(""); setNewName(""); }} title="Ajouter un gouvernorat">
+      <AdminModal open={addOpen} onClose={() => { setAddOpen(false); setAddError(""); setNewName(""); }} title="Ajouter un gouvernorat"
+        onSubmit={handleAdd} submitLabel="Ajouter">
         <label style={labelStyle}>Nom du gouvernorat</label>
         <input
           autoFocus value={newName}
@@ -169,14 +170,11 @@ export default function AdminGouvernorats() {
           style={{ ...inputStyle, marginBottom: 6 }}
         />
         {addError && <p style={{ color: "#EF4444", fontSize: 12, margin: "0 0 10px" }}>{addError}</p>}
-        <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 14 }}>
-          <button onClick={() => setAddOpen(false)} style={btnGhost}>Annuler</button>
-          <button onClick={handleAdd} style={btnPrimary}>Ajouter</button>
-        </div>
       </AdminModal>
 
       {/* Modal — renommer */}
-      <AdminModal open={!!editing} onClose={() => setEditing(null)} title="Renommer le gouvernorat">
+      <AdminModal open={!!editing} onClose={() => setEditing(null)} title="Renommer le gouvernorat"
+        onSubmit={handleRename}>
         <label style={labelStyle}>Nom</label>
         <input
           autoFocus value={renameValue}
@@ -184,10 +182,6 @@ export default function AdminGouvernorats() {
           onKeyDown={(e) => e.key === "Enter" && handleRename()}
           style={{ ...inputStyle, marginBottom: 14 }}
         />
-        <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-          <button onClick={() => setEditing(null)} style={btnGhost}>Annuler</button>
-          <button onClick={handleRename} style={btnPrimary}>Enregistrer</button>
-        </div>
       </AdminModal>
 
       {/* Confirm — suppression */}
